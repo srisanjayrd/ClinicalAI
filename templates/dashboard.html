@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Clinical AI Dashboard
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/static/style.css"
+    >
+
+</head>
+
+
+<body>
+
+<div class="container">
+
+    <!-- ================================================= -->
+    <!-- HEADER -->
+    <!-- ================================================= -->
+
+    <header>
+
+        <div>
+
+            <h1>
+                Clinical AI Decision Support System
+            </h1>
+
+            <p>
+                AI-powered patient risk assessment
+            </p>
+
+        </div>
+
+        <div class="status">
+
+            <span
+                id="serverStatus"
+                class="status-dot"
+            ></span>
+
+            FastAPI Connected
+
+        </div>
+
+    </header>
+
+
+    <!-- ================================================= -->
+    <!-- PATIENT SEARCH -->
+    <!-- ================================================= -->
+
+    <section class="search-card">
+
+        <h2>
+            Patient Assessment
+        </h2>
+
+        <div class="search-row">
+
+            <input
+                type="text"
+                id="patientId"
+                placeholder="Enter Patient ID"
+                value="137f81da-e4d1-493f-a07c-5f90346b66b5"
+            >
+
+            <button
+                onclick="assessPatient()"
+            >
+                Assess Patient
+            </button>
+
+        </div>
+
+        <div
+            id="error"
+            class="error"
+        ></div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- PATIENT INFORMATION -->
+    <!-- ================================================= -->
+
+    <section
+        class="patient-card"
+        id="patientCard"
+    >
+
+        <div>
+
+            <span>
+                Patient
+            </span>
+
+            <strong id="patientName">
+                --
+            </strong>
+
+        </div>
+
+
+        <div>
+
+            <span>
+                Patient ID
+            </span>
+
+            <strong id="patientIdentifier">
+                --
+            </strong>
+
+        </div>
+
+
+        <div>
+
+            <span>
+                Age
+            </span>
+
+            <strong id="patientAge">
+                --
+            </strong>
+
+        </div>
+
+
+        <div>
+
+            <span>
+                Gender
+            </span>
+
+            <strong id="patientGender">
+                --
+            </strong>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- RISK SUMMARY -->
+    <!-- ================================================= -->
+
+    <section class="risk-grid">
+
+
+        <!-- AI RISK LEVEL -->
+
+        <div class="card">
+
+            <h3>
+                AI RISK LEVEL
+            </h3>
+
+            <div
+                id="riskLevel"
+                class="risk-level"
+            >
+                --
+            </div>
+
+        </div>
+
+
+        <!-- RISK SCORE -->
+
+        <div class="card">
+
+            <h3>
+                RISK SCORE
+            </h3>
+
+            <div
+                id="riskScore"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                / 100
+            </span>
+
+        </div>
+
+
+        <!-- CLINICAL TREND -->
+
+        <div class="card">
+
+            <h3>
+                CLINICAL TREND SCORE
+            </h3>
+
+            <div
+                id="clinicalScore"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                / 100
+            </span>
+
+        </div>
+
+
+        <!-- RISK SIGNALS -->
+
+        <div class="card">
+
+            <h3>
+                RISK SIGNALS
+            </h3>
+
+            <div
+                id="signalCount"
+                class="big-number"
+            >
+                0
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- RISK PROBABILITY -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            ML Risk Probability
+        </h2>
+
+
+        <div class="probability">
+
+            <div class="probability-header">
+
+                <strong>
+                    LOW
+                </strong>
+
+                <span
+                    id="lowProbability"
+                >
+                    0%
+                </span>
+
+            </div>
+
+            <div class="progress">
+
+                <div
+                    id="lowBar"
+                    class="progress-bar low"
+                ></div>
+
+            </div>
+
+        </div>
+
+
+        <div class="probability">
+
+            <div class="probability-header">
+
+                <strong>
+                    MEDIUM
+                </strong>
+
+                <span
+                    id="mediumProbability"
+                >
+                    0%
+                </span>
+
+            </div>
+
+            <div class="progress">
+
+                <div
+                    id="mediumBar"
+                    class="progress-bar medium"
+                ></div>
+
+            </div>
+
+        </div>
+
+
+        <div class="probability">
+
+            <div class="probability-header">
+
+                <strong>
+                    HIGH
+                </strong>
+
+                <span
+                    id="highProbability"
+                >
+                    0%
+                </span>
+
+            </div>
+
+            <div class="progress">
+
+                <div
+                    id="highBar"
+                    class="progress-bar high"
+                ></div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- CURRENT VITALS -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            Current Vitals
+        </h2>
+
+
+        <div class="vitals-grid">
+
+
+            <div class="vital">
+
+                <span>
+                    Heart Rate
+                </span>
+
+                <strong id="heartRate">
+                    --
+                </strong>
+
+                <small>
+                    bpm
+                </small>
+
+            </div>
+
+
+            <div class="vital">
+
+                <span>
+                    Systolic BP
+                </span>
+
+                <strong id="systolic">
+                    --
+                </strong>
+
+                <small>
+                    mmHg
+                </small>
+
+            </div>
+
+
+            <div class="vital">
+
+                <span>
+                    Diastolic BP
+                </span>
+
+                <strong id="diastolic">
+                    --
+                </strong>
+
+                <small>
+                    mmHg
+                </small>
+
+            </div>
+
+
+            <div class="vital">
+
+                <span>
+                    Respiratory Rate
+                </span>
+
+                <strong id="respiratory">
+                    --
+                </strong>
+
+                <small>
+                    /min
+                </small>
+
+            </div>
+
+
+            <div class="vital">
+
+                <span>
+                    Temperature
+                </span>
+
+                <strong id="temperature">
+                    --
+                </strong>
+
+                <small>
+                    °C
+                </small>
+
+            </div>
+
+
+            <div class="vital">
+
+                <span>
+                    Oxygen Saturation
+                </span>
+
+                <strong id="oxygen">
+                    --
+                </strong>
+
+                <small>
+                    %
+                </small>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- RISK SIGNALS -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            Risk Signals
+        </h2>
+
+        <ul
+            id="riskSignals"
+            class="signals"
+        >
+
+            <li>
+                No assessment performed
+            </li>
+
+        </ul>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- PATIENT HISTORY -->
+    <!-- ================================================= -->
+
+    <section class="history-grid">
+
+
+        <div class="card">
+
+            <h3>
+                Conditions
+            </h3>
+
+            <div
+                id="conditions"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                records
+            </span>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>
+                Encounters
+            </h3>
+
+            <div
+                id="encounters"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                records
+            </span>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>
+                Medications
+            </h3>
+
+            <div
+                id="medications"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                records
+            </span>
+
+        </div>
+
+
+        <div class="card">
+
+            <h3>
+                Observations
+            </h3>
+
+            <div
+                id="observations"
+                class="big-number"
+            >
+                0
+            </div>
+
+            <span>
+                records
+            </span>
+
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- MODEL INFORMATION -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+        <h2>
+            AI Model
+        </h2>
+
+        <div class="model-name">
+
+            <span>
+                Model
+            </span>
+
+            <strong id="modelName">
+                --
+            </strong>
+
+        </div>
+
+
+        <h3>
+            Model Features
+        </h3>
+
+        <div
+            id="modelFeatures"
+            class="features"
+        >
+            --
+        </div>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- FOOTER -->
+    <!-- ================================================= -->
+
+    <footer>
+
+        Clinical AI Decision Support System
+
+        <br>
+
+        AI output is intended as decision support
+        and not as a substitute for clinical judgment.
+
+    </footer>
+
+</div>
+
+
+<script>
+
+
+// ========================================================
+// ASSESS PATIENT
+// ========================================================
+
+async function assessPatient() {
+
+    const patientId =
+        document
+        .getElementById("patientId")
+        .value
+        .trim();
+
+
+    const error =
+        document
+        .getElementById("error");
+
+
+    error.innerText = "";
+
+
+    if (!patientId) {
+
+        error.innerText =
+            "Please enter a Patient ID.";
+
+        return;
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `/assess/${patientId}`
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                "Unable to assess patient"
+            );
+
+        }
+
+
+        displayDashboard(data);
+
+
+    }
+
+    catch (err) {
+
+        console.error(err);
+
+        error.innerText =
+            "Unable to assess patient: "
+            + err.message;
+
+    }
+
+}
+
+
+// ========================================================
+// DISPLAY DASHBOARD
+// ========================================================
+
+function displayDashboard(data) {
+
+
+    // ----------------------------------------------------
+    // Patient
+    // ----------------------------------------------------
+
+    document
+        .getElementById("patientName")
+        .innerText =
+            data.patient.name;
+
+
+    document
+        .getElementById("patientIdentifier")
+        .innerText =
+            data.patient.patient_id;
+
+
+    document
+        .getElementById("patientAge")
+        .innerText =
+            data.patient.age;
+
+
+    document
+        .getElementById("patientGender")
+        .innerText =
+            data.patient.gender;
+
+
+    // ----------------------------------------------------
+    // Risk
+    // ----------------------------------------------------
+
+    const riskLevel =
+        document
+        .getElementById("riskLevel");
+
+
+    riskLevel.innerText =
+        data.risk.level;
+
+
+    riskLevel.className =
+        "risk-level "
+        + data.risk.level.toLowerCase();
+
+
+    document
+        .getElementById("riskScore")
+        .innerText =
+            data.risk.risk_score;
+
+
+    document
+        .getElementById("clinicalScore")
+        .innerText =
+            data.risk.clinical_trend_score;
+
+
+    document
+        .getElementById("signalCount")
+        .innerText =
+            data.risk.risk_signals.length;
+
+
+    // ----------------------------------------------------
+    // Probabilities
+    // ----------------------------------------------------
+
+    const low =
+        data.risk.probabilities.LOW || 0;
+
+    const medium =
+        data.risk.probabilities.MEDIUM || 0;
+
+    const high =
+        data.risk.probabilities.HIGH || 0;
+
+
+    document
+        .getElementById("lowProbability")
+        .innerText =
+            low.toFixed(2) + "%";
+
+
+    document
+        .getElementById("mediumProbability")
+        .innerText =
+            medium.toFixed(2) + "%";
+
+
+    document
+        .getElementById("highProbability")
+        .innerText =
+            high.toFixed(2) + "%";
+
+
+    document
+        .getElementById("lowBar")
+        .style.width =
+            low + "%";
+
+
+    document
+        .getElementById("mediumBar")
+        .style.width =
+            medium + "%";
+
+
+    document
+        .getElementById("highBar")
+        .style.width =
+            high + "%";
+
+
+    // ----------------------------------------------------
+    // Vitals
+    // ----------------------------------------------------
+
+    const vitals =
+        data.vitals;
+
+
+    document
+        .getElementById("heartRate")
+        .innerText =
+            formatValue(
+                vitals.heart_rate
+            );
+
+
+    document
+        .getElementById("systolic")
+        .innerText =
+            formatValue(
+                vitals.systolic_blood_pressure
+            );
+
+
+    document
+        .getElementById("diastolic")
+        .innerText =
+            formatValue(
+                vitals.diastolic_blood_pressure
+            );
+
+
+    document
+        .getElementById("respiratory")
+        .innerText =
+            formatValue(
+                vitals.respiratory_rate
+            );
+
+
+    document
+        .getElementById("temperature")
+        .innerText =
+            formatValue(
+                vitals.temperature
+            );
+
+
+    document
+        .getElementById("oxygen")
+        .innerText =
+            formatValue(
+                vitals.oxygen_saturation
+            );
+
+
+    // ----------------------------------------------------
+    // Risk Signals
+    // ----------------------------------------------------
+
+    const signals =
+        document
+        .getElementById("riskSignals");
+
+
+    signals.innerHTML = "";
+
+
+    data.risk.risk_signals
+        .forEach(
+            function(signal) {
+
+                const li =
+                    document.createElement(
+                        "li"
+                    );
+
+                li.innerText =
+                    signal;
+
+                signals.appendChild(
+                    li
+                );
+
+            }
+        );
+
+
+    // ----------------------------------------------------
+    // History
+    // ----------------------------------------------------
+
+    document
+        .getElementById("conditions")
+        .innerText =
+            formatNumber(
+                data.history.conditions
+            );
+
+
+    document
+        .getElementById("encounters")
+        .innerText =
+            formatNumber(
+                data.history.encounters
+            );
+
+
+    document
+        .getElementById("medications")
+        .innerText =
+            formatNumber(
+                data.history.medications
+            );
+
+
+    document
+        .getElementById("observations")
+        .innerText =
+            formatNumber(
+                data.history.observations
+            );
+
+
+    // ----------------------------------------------------
+    // Model
+    // ----------------------------------------------------
+
+    document
+        .getElementById("modelName")
+        .innerText =
+            data.model.name;
+
+
+    const featureContainer =
+        document
+        .getElementById("modelFeatures");
+
+
+    featureContainer.innerHTML = "";
+
+
+    data.model.features
+        .forEach(
+            function(feature) {
+
+                const span =
+                    document.createElement(
+                        "span"
+                    );
+
+                span.innerText =
+                    feature;
+
+                featureContainer
+                    .appendChild(span);
+
+            }
+        );
+
+}
+
+
+// ========================================================
+// FORMAT VALUE
+// ========================================================
+
+function formatValue(value) {
+
+    if (
+        value === null ||
+        value === undefined ||
+        value === 0
+    ) {
+
+        return "--";
+
+    }
+
+    if (
+        typeof value === "number"
+    ) {
+
+        return value.toFixed(1);
+
+    }
+
+    return value;
+
+}
+
+
+// ========================================================
+// FORMAT NUMBER
+// ========================================================
+
+function formatNumber(value) {
+
+    if (
+        value === null ||
+        value === undefined
+    ) {
+
+        return "0";
+
+    }
+
+    return Number(value)
+        .toLocaleString();
+
+}
+
+
+// ========================================================
+// CHECK SERVER
+// ========================================================
+
+async function checkServer() {
+
+    try {
+
+        const response =
+            await fetch(
+                "/health"
+            );
+
+
+        if (response.ok) {
+
+            document
+                .getElementById(
+                    "serverStatus"
+                )
+                .classList
+                .add("online");
+
+        }
+
+    }
+
+    catch {
+
+        console.log(
+            "FastAPI server unavailable"
+        );
+
+    }
+
+}
+
+
+// ========================================================
+// START
+// ========================================================
+
+checkServer();
+
+
+</script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,425 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+
+    margin: 0;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background: #f1f5f9;
+
+    color: #0f2744;
+}
+
+
+.top-bar {
+
+    height: 32px;
+
+    background: #12345a;
+}
+
+
+.container {
+
+    width: 92%;
+
+    max-width: 1800px;
+
+    margin: 38px auto;
+}
+
+
+/* =========================================================
+   ASSESSMENT
+   ========================================================= */
+
+.assessment-card {
+
+    background: white;
+
+    padding: 30px;
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 10px 25px rgba(0,0,0,0.06);
+
+}
+
+
+.assessment-card h2 {
+
+    margin-top: 0;
+
+    font-size: 26px;
+}
+
+
+.input-row {
+
+    display: flex;
+
+    gap: 15px;
+}
+
+
+.input-row input {
+
+    flex: 1;
+
+    padding: 17px;
+
+    border: 1px solid #cbd5e1;
+
+    border-radius: 10px;
+
+    font-size: 18px;
+}
+
+
+.input-row button {
+
+    padding: 0 32px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    background: #1769e0;
+
+    color: white;
+
+    font-size: 18px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+
+.input-row button:hover {
+
+    background: #1257bd;
+}
+
+
+/* =========================================================
+   ERROR
+   ========================================================= */
+
+.error {
+
+    margin-top: 30px;
+
+    background: #fee2e2;
+
+    color: #c62828;
+
+    padding: 20px;
+
+    border-radius: 12px;
+
+    font-size: 18px;
+
+    font-weight: bold;
+}
+
+
+/* =========================================================
+   PATIENT
+   ========================================================= */
+
+.patient-card {
+
+    margin-top: 25px;
+
+    background: white;
+
+    padding: 25px;
+
+    border-radius: 18px;
+
+    display: flex;
+
+    gap: 45px;
+
+    flex-wrap: wrap;
+
+    box-shadow:
+        0 10px 25px rgba(0,0,0,0.06);
+}
+
+
+/* =========================================================
+   CARDS
+   ========================================================= */
+
+.cards {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap: 25px;
+
+    margin-top: 30px;
+}
+
+
+.card {
+
+    background: white;
+
+    padding: 30px;
+
+    border-radius: 18px;
+
+    min-height: 175px;
+
+    box-shadow:
+        0 10px 25px rgba(0,0,0,0.06);
+}
+
+
+.card h3 {
+
+    margin-top: 0;
+
+    color: #315a80;
+
+    font-size: 20px;
+}
+
+
+.risk {
+
+    font-size: 40px;
+
+    font-weight: bold;
+
+    margin-top: 30px;
+}
+
+
+.risk.low {
+
+    color: #16a34a;
+}
+
+
+.risk.medium {
+
+    color: #e59b00;
+}
+
+
+.risk.high {
+
+    color: #dc2626;
+}
+
+
+.big-number {
+
+    margin-top: 25px;
+
+    font-size: 42px;
+
+    color: #1769e0;
+
+    font-weight: bold;
+}
+
+
+.big-number span {
+
+    font-size: 20px;
+}
+
+
+.model-name {
+
+    margin-top: 30px;
+
+    font-size: 25px;
+
+    font-weight: bold;
+}
+
+
+.model-features {
+
+    margin-top: 10px;
+
+    color: #64748b;
+}
+
+
+/* =========================================================
+   LOWER GRID
+   ========================================================= */
+
+.lower-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        2fr 1fr;
+
+    gap: 30px;
+
+    margin-top: 30px;
+}
+
+
+.panel {
+
+    background: white;
+
+    padding: 30px;
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 10px 25px rgba(0,0,0,0.06);
+}
+
+
+.panel h2 {
+
+    margin-top: 0;
+
+    color: #315a80;
+}
+
+
+/* =========================================================
+   VITALS
+   ========================================================= */
+
+.vital {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 20px 0;
+
+    border-bottom:
+        1px solid #e2e8f0;
+
+    font-size: 18px;
+}
+
+
+.vital strong {
+
+    color: #0f2744;
+}
+
+
+/* =========================================================
+   PROBABILITY
+   ========================================================= */
+
+.probability {
+
+    margin-top: 30px;
+}
+
+
+.probability-header {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    font-size: 18px;
+
+    margin-bottom: 10px;
+}
+
+
+.bar {
+
+    width: 100%;
+
+    height: 22px;
+
+    background: #e2e8f0;
+
+    border-radius: 20px;
+
+    overflow: hidden;
+}
+
+
+.fill {
+
+    height: 100%;
+
+    border-radius: 20px;
+}
+
+
+.low-fill {
+
+    background: #22c55e;
+}
+
+
+.medium-fill {
+
+    background: #f59e0b;
+}
+
+
+.high-fill {
+
+    background: #ef4444;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 1000px) {
+
+    .cards {
+
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+    .lower-grid {
+
+        grid-template-columns: 1fr;
+    }
+}
+
+
+@media (max-width: 600px) {
+
+    .cards {
+
+        grid-template-columns: 1fr;
+    }
+
+    .input-row {
+
+        flex-direction: column;
+    }
+
+    .input-row button {
+
+        padding: 15px;
+    }
+}
