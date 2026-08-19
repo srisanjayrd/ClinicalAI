@@ -1,632 +1,789 @@
 <!DOCTYPE html>
-
 <html lang="en">
 
 <head>
 
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
 
-    <title>
-        Clinical AI Dashboard
-    </title>
+<title>
+Clinical AI Dashboard
+</title>
 
-    <link
-        rel="stylesheet"
-        href="/static/style.css"
-    >
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+
+    margin: 0;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background: #f3f6fa;
+
+    color: #102a43;
+}
+
+/* HEADER */
+
+.header {
+
+    background: #12395d;
+
+    color: white;
+
+    padding: 18px 36px;
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+}
+
+.header h1 {
+
+    margin: 0;
+
+    font-size: 28px;
+}
+
+.header p {
+
+    margin: 5px 0 0;
+
+    font-size: 17px;
+
+    color: #d7e5f2;
+}
+
+.online {
+
+    background: #15803d;
+
+    padding: 10px 18px;
+
+    border-radius: 25px;
+
+    font-size: 14px;
+}
+
+/* MAIN */
+
+.container {
+
+    width: 92%;
+
+    max-width: 1500px;
+
+    margin: 35px auto;
+}
+
+/* CARD */
+
+.card {
+
+    background: white;
+
+    border-radius: 16px;
+
+    padding: 28px;
+
+    margin-bottom: 28px;
+
+    box-shadow:
+        0 5px 20px
+        rgba(0,0,0,0.06);
+}
+
+.card h2 {
+
+    margin-top: 0;
+
+    color: #12395d;
+
+    border-bottom:
+        1px solid #d9e2ec;
+
+    padding-bottom: 14px;
+}
+
+/* SEARCH */
+
+.search-box {
+
+    display: flex;
+
+    gap: 14px;
+}
+
+.search-box input {
+
+    flex: 1;
+
+    padding: 16px;
+
+    border:
+        1px solid #bcccdc;
+
+    border-radius: 10px;
+
+    font-size: 16px;
+}
+
+button {
+
+    border: none;
+
+    border-radius: 10px;
+
+    padding: 14px 25px;
+
+    background: #1769e0;
+
+    color: white;
+
+    font-size: 16px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+button:hover {
+
+    background: #0d5dcc;
+}
+
+/* ALERT */
+
+.alert {
+
+    padding: 15px;
+
+    border-radius: 10px;
+
+    margin-bottom: 25px;
+
+    display: none;
+}
+
+.success {
+
+    background: #dcfce7;
+
+    color: #166534;
+}
+
+.error {
+
+    background: #fee2e2;
+
+    color: #991b1b;
+}
+
+/* PATIENT */
+
+.patient-header {
+
+    font-size: 25px;
+
+    font-weight: bold;
+
+    color: #12395d;
+}
+
+.patient-id {
+
+    color: #627d98;
+
+    margin-top: 7px;
+}
+
+/* GRID */
+
+.grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 25px;
+}
+
+@media(max-width:900px) {
+
+    .grid {
+
+        grid-template-columns:
+            1fr;
+    }
+
+    .search-box {
+
+        flex-direction: column;
+    }
+}
+
+/* RISK */
+
+.risk-score {
+
+    text-align: center;
+
+    font-size: 65px;
+
+    font-weight: bold;
+
+    color: #15803d;
+}
+
+.risk-level {
+
+    text-align: center;
+
+    font-size: 22px;
+
+    font-weight: bold;
+}
+
+/* PATIENT DETAILS */
+
+.detail {
+
+    margin-bottom: 20px;
+}
+
+.detail-title {
+
+    color: #627d98;
+
+    margin-bottom: 5px;
+}
+
+.detail-value {
+
+    font-size: 20px;
+
+    font-weight: bold;
+}
+
+/* STATUS */
+
+.status {
+
+    font-size: 28px;
+
+    font-weight: bold;
+}
+
+.status.NORMAL {
+
+    color: #15803d;
+}
+
+.status.CAUTION {
+
+    color: #ca8a04;
+}
+
+.status.URGENT {
+
+    color: #ea580c;
+}
+
+.status.CRITICAL {
+
+    color: #dc2626;
+}
+
+.status.INSUFFICIENT_DATA {
+
+    color: #6b7280;
+}
+
+/* SIGNAL */
+
+.signal {
+
+    background: #f8fafc;
+
+    padding: 14px;
+
+    border-radius: 8px;
+
+    margin-bottom: 10px;
+}
+
+/* TREND */
+
+.trend {
+
+    padding: 16px;
+
+    background: #f8fafc;
+
+    border-radius: 10px;
+
+    margin-bottom: 10px;
+}
+
+/* DOCUMENT UPLOAD */
+
+.upload-area {
+
+    border:
+        2px dashed #9fb3c8;
+
+    border-radius: 12px;
+
+    padding: 30px;
+
+    text-align: center;
+
+    background: #f8fafc;
+}
+
+.upload-area input {
+
+    margin: 15px 0;
+
+}
+
+textarea {
+
+    width: 100%;
+
+    min-height: 130px;
+
+    padding: 15px;
+
+    border:
+        1px solid #bcccdc;
+
+    border-radius: 10px;
+
+    resize: vertical;
+
+    font-size: 15px;
+}
+
+/* DOCUMENT LIST */
+
+.document {
+
+    padding: 15px;
+
+    border-bottom:
+        1px solid #d9e2ec;
+}
+
+.document:last-child {
+
+    border-bottom: none;
+}
+
+.document-name {
+
+    font-weight: bold;
+}
+
+.small {
+
+    color: #627d98;
+
+    font-size: 14px;
+}
+
+</style>
 
 </head>
 
-
 <body>
+
+
+<!-- HEADER -->
+
+<div class="header">
+
+    <div>
+
+        <h1>
+            Clinical AI Decision Support System
+        </h1>
+
+        <p>
+            Patient Risk & Clinical Monitoring Dashboard
+        </p>
+
+    </div>
+
+    <div class="online">
+        SYSTEM ONLINE
+    </div>
+
+</div>
+
 
 <div class="container">
 
-    <!-- ================================================= -->
-    <!-- HEADER -->
-    <!-- ================================================= -->
 
-    <header>
+<!-- PATIENT SEARCH -->
 
-        <div>
+<div class="card">
 
-            <h1>
-                Clinical AI Decision Support System
-            </h1>
+    <h2>
+        Patient Assessment
+    </h2>
 
-            <p>
-                AI-powered patient risk assessment
-            </p>
+    <div class="search-box">
 
-        </div>
-
-        <div class="status">
-
-            <span
-                id="serverStatus"
-                class="status-dot"
-            ></span>
-
-            FastAPI Connected
-
-        </div>
-
-    </header>
-
-
-    <!-- ================================================= -->
-    <!-- PATIENT SEARCH -->
-    <!-- ================================================= -->
-
-    <section class="search-card">
-
-        <h2>
-            Patient Assessment
-        </h2>
-
-        <div class="search-row">
-
-            <input
-                type="text"
-                id="patientId"
-                placeholder="Enter Patient ID"
-                value="137f81da-e4d1-493f-a07c-5f90346b66b5"
-            >
-
-            <button
-                onclick="assessPatient()"
-            >
-                Assess Patient
-            </button>
-
-        </div>
-
-        <div
-            id="error"
-            class="error"
-        ></div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- PATIENT INFORMATION -->
-    <!-- ================================================= -->
-
-    <section
-        class="patient-card"
-        id="patientCard"
-    >
-
-        <div>
-
-            <span>
-                Patient
-            </span>
-
-            <strong id="patientName">
-                --
-            </strong>
-
-        </div>
-
-
-        <div>
-
-            <span>
-                Patient ID
-            </span>
-
-            <strong id="patientIdentifier">
-                --
-            </strong>
-
-        </div>
-
-
-        <div>
-
-            <span>
-                Age
-            </span>
-
-            <strong id="patientAge">
-                --
-            </strong>
-
-        </div>
-
-
-        <div>
-
-            <span>
-                Gender
-            </span>
-
-            <strong id="patientGender">
-                --
-            </strong>
-
-        </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- RISK SUMMARY -->
-    <!-- ================================================= -->
-
-    <section class="risk-grid">
-
-
-        <!-- AI RISK LEVEL -->
-
-        <div class="card">
-
-            <h3>
-                AI RISK LEVEL
-            </h3>
-
-            <div
-                id="riskLevel"
-                class="risk-level"
-            >
-                --
-            </div>
-
-        </div>
-
-
-        <!-- RISK SCORE -->
-
-        <div class="card">
-
-            <h3>
-                RISK SCORE
-            </h3>
-
-            <div
-                id="riskScore"
-                class="big-number"
-            >
-                0
-            </div>
-
-            <span>
-                / 100
-            </span>
-
-        </div>
-
-
-        <!-- CLINICAL TREND -->
-
-        <div class="card">
-
-            <h3>
-                CLINICAL TREND SCORE
-            </h3>
-
-            <div
-                id="clinicalScore"
-                class="big-number"
-            >
-                0
-            </div>
-
-            <span>
-                / 100
-            </span>
-
-        </div>
-
-
-        <!-- RISK SIGNALS -->
-
-        <div class="card">
-
-            <h3>
-                RISK SIGNALS
-            </h3>
-
-            <div
-                id="signalCount"
-                class="big-number"
-            >
-                0
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- RISK PROBABILITY -->
-    <!-- ================================================= -->
-
-    <section class="card">
-
-        <h2>
-            ML Risk Probability
-        </h2>
-
-
-        <div class="probability">
-
-            <div class="probability-header">
-
-                <strong>
-                    LOW
-                </strong>
-
-                <span
-                    id="lowProbability"
-                >
-                    0%
-                </span>
-
-            </div>
-
-            <div class="progress">
-
-                <div
-                    id="lowBar"
-                    class="progress-bar low"
-                ></div>
-
-            </div>
-
-        </div>
-
-
-        <div class="probability">
-
-            <div class="probability-header">
-
-                <strong>
-                    MEDIUM
-                </strong>
-
-                <span
-                    id="mediumProbability"
-                >
-                    0%
-                </span>
-
-            </div>
-
-            <div class="progress">
-
-                <div
-                    id="mediumBar"
-                    class="progress-bar medium"
-                ></div>
-
-            </div>
-
-        </div>
-
-
-        <div class="probability">
-
-            <div class="probability-header">
-
-                <strong>
-                    HIGH
-                </strong>
-
-                <span
-                    id="highProbability"
-                >
-                    0%
-                </span>
-
-            </div>
-
-            <div class="progress">
-
-                <div
-                    id="highBar"
-                    class="progress-bar high"
-                ></div>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- CURRENT VITALS -->
-    <!-- ================================================= -->
-
-    <section class="card">
-
-        <h2>
-            Current Vitals
-        </h2>
-
-
-        <div class="vitals-grid">
-
-
-            <div class="vital">
-
-                <span>
-                    Heart Rate
-                </span>
-
-                <strong id="heartRate">
-                    --
-                </strong>
-
-                <small>
-                    bpm
-                </small>
-
-            </div>
-
-
-            <div class="vital">
-
-                <span>
-                    Systolic BP
-                </span>
-
-                <strong id="systolic">
-                    --
-                </strong>
-
-                <small>
-                    mmHg
-                </small>
-
-            </div>
-
-
-            <div class="vital">
-
-                <span>
-                    Diastolic BP
-                </span>
-
-                <strong id="diastolic">
-                    --
-                </strong>
-
-                <small>
-                    mmHg
-                </small>
-
-            </div>
-
-
-            <div class="vital">
-
-                <span>
-                    Respiratory Rate
-                </span>
-
-                <strong id="respiratory">
-                    --
-                </strong>
-
-                <small>
-                    /min
-                </small>
-
-            </div>
-
-
-            <div class="vital">
-
-                <span>
-                    Temperature
-                </span>
-
-                <strong id="temperature">
-                    --
-                </strong>
-
-                <small>
-                    °C
-                </small>
-
-            </div>
-
-
-            <div class="vital">
-
-                <span>
-                    Oxygen Saturation
-                </span>
-
-                <strong id="oxygen">
-                    --
-                </strong>
-
-                <small>
-                    %
-                </small>
-
-            </div>
-
-        </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- RISK SIGNALS -->
-    <!-- ================================================= -->
-
-    <section class="card">
-
-        <h2>
-            Risk Signals
-        </h2>
-
-        <ul
-            id="riskSignals"
-            class="signals"
+        <input
+            id="patientId"
+            type="text"
+            placeholder="Enter Patient ID"
+            value="{{ patient_id or '' }}"
         >
 
-            <li>
-                No assessment performed
-            </li>
+        <button
+            onclick="loadPatient()"
+        >
+            Load Patient
+        </button>
 
-        </ul>
+    </div>
 
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- PATIENT HISTORY -->
-    <!-- ================================================= -->
-
-    <section class="history-grid">
+</div>
 
 
-        <div class="card">
+<!-- ALERT -->
 
-            <h3>
-                Conditions
-            </h3>
+<div
+    id="alert"
+    class="alert"
+></div>
 
-            <div
-                id="conditions"
-                class="big-number"
-            >
-                0
-            </div>
 
-            <span>
-                records
-            </span>
+<!-- PATIENT HEADER -->
 
+<div class="card">
+
+    <div
+        id="patientName"
+        class="patient-header"
+    >
+        Patient not loaded
+    </div>
+
+    <div
+        id="patientIdDisplay"
+        class="patient-id"
+    >
+        Patient ID: -
+    </div>
+
+</div>
+
+
+<!-- MAIN INFORMATION -->
+
+<div class="grid">
+
+
+<!-- RISK -->
+
+<div class="card">
+
+    <h2>
+        AI Risk Score
+    </h2>
+
+    <div
+        id="riskScore"
+        class="risk-score"
+    >
+        --
+    </div>
+
+    <div
+        id="riskLevel"
+        class="risk-level"
+    >
+        --
+    </div>
+
+    <p style="text-align:center">
+        Preliminary decision-support score
+    </p>
+
+</div>
+
+
+<!-- DETAILS -->
+
+<div class="card">
+
+    <h2>
+        Patient Details
+    </h2>
+
+    <div class="detail">
+
+        <div class="detail-title">
+            Age
         </div>
-
-
-        <div class="card">
-
-            <h3>
-                Encounters
-            </h3>
-
-            <div
-                id="encounters"
-                class="big-number"
-            >
-                0
-            </div>
-
-            <span>
-                records
-            </span>
-
-        </div>
-
-
-        <div class="card">
-
-            <h3>
-                Medications
-            </h3>
-
-            <div
-                id="medications"
-                class="big-number"
-            >
-                0
-            </div>
-
-            <span>
-                records
-            </span>
-
-        </div>
-
-
-        <div class="card">
-
-            <h3>
-                Observations
-            </h3>
-
-            <div
-                id="observations"
-                class="big-number"
-            >
-                0
-            </div>
-
-            <span>
-                records
-            </span>
-
-        </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- MODEL INFORMATION -->
-    <!-- ================================================= -->
-
-    <section class="card">
-
-        <h2>
-            AI Model
-        </h2>
-
-        <div class="model-name">
-
-            <span>
-                Model
-            </span>
-
-            <strong id="modelName">
-                --
-            </strong>
-
-        </div>
-
-
-        <h3>
-            Model Features
-        </h3>
 
         <div
-            id="modelFeatures"
-            class="features"
+            id="age"
+            class="detail-value"
         >
             --
         </div>
 
-    </section>
+    </div>
 
 
-    <!-- ================================================= -->
-    <!-- FOOTER -->
-    <!-- ================================================= -->
+    <div class="detail">
 
-    <footer>
+        <div class="detail-title">
+            Gender
+        </div>
 
-        Clinical AI Decision Support System
+        <div
+            id="gender"
+            class="detail-value"
+        >
+            --
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- STATUS -->
+
+<div class="card">
+
+    <h2>
+        Assessment Status
+    </h2>
+
+    <div class="detail">
+
+        <div class="detail-title">
+            Database
+        </div>
+
+        <div
+            class="detail-value"
+            style="color:#15803d"
+        >
+            Connected
+        </div>
+
+    </div>
+
+
+    <div class="detail">
+
+        <div class="detail-title">
+            AI Engine
+        </div>
+
+        <div
+            id="modelName"
+            class="detail-value"
+        >
+            Ready
+        </div>
+
+    </div>
+
+</div>
+
+</div>
+
+
+<!-- SYMPTOMS -->
+
+<div class="grid">
+
+    <div class="card">
+
+        <h2>
+            Symptoms
+        </h2>
+
+        <div id="symptoms">
+            --
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>
+            Medical History
+        </h2>
+
+        <div id="history">
+            --
+        </div>
+
+    </div>
+
+
+    <div class="card">
+
+        <h2>
+            Medications
+        </h2>
+
+        <div id="medications">
+            --
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- OBSERVATIONS -->
+
+<div class="card">
+
+    <h2>
+        Clinical Observations
+    </h2>
+
+    <div id="observations">
+        --
+    </div>
+
+</div>
+
+
+<!-- TREND -->
+
+<div class="card">
+
+    <h2>
+        Trend Engine
+    </h2>
+
+    <div id="trendResult">
+
+        Loading trend analysis...
+
+    </div>
+
+</div>
+
+
+<!-- SAFETY -->
+
+<div class="card">
+
+    <h2>
+        Safety Engine
+    </h2>
+
+    <div id="safetyResult">
+
+        Loading safety assessment...
+
+    </div>
+
+</div>
+
+
+<!-- DOCUMENT UPLOAD -->
+
+<div class="card">
+
+    <h2>
+        Patient Documents & Clinical Notes
+    </h2>
+
+    <div class="upload-area">
+
+        <p>
+            Upload a patient document
+        </p>
+
+        <p class="small">
+            Supported: PDF, JPG, JPEG, PNG, TXT
+            <br>
+            Maximum size: 10 MB
+        </p>
+
+        <input
+            id="documentFile"
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,.txt"
+        >
 
         <br>
 
-        AI output is intended as decision support
-        and not as a substitute for clinical judgment.
+        <button
+            onclick="uploadDocument()"
+        >
+            Upload Document
+        </button>
 
-    </footer>
+    </div>
+
+
+    <br>
+
+
+    <h3>
+        Or enter clinical text
+    </h3>
+
+    <textarea
+        id="clinicalText"
+        placeholder="Enter clinical notes, reports, observations, etc."
+    ></textarea>
+
+    <br><br>
+
+    <button
+        onclick="saveText()"
+    >
+        Save Text to Patient Record
+    </button>
+
+</div>
+
+
+<!-- DOCUMENT LIST -->
+
+<div class="card">
+
+    <h2>
+        Stored Patient Documents
+    </h2>
+
+    <div id="documents">
+
+        No documents loaded.
+
+    </div>
+
+</div>
+
 
 </div>
 
@@ -634,31 +791,51 @@
 <script>
 
 
-// ========================================================
-// ASSESS PATIENT
-// ========================================================
+// =====================================================
+// ALERT
+// =====================================================
 
-async function assessPatient() {
+function showAlert(
+    message,
+    type
+) {
+
+    const alert =
+        document.getElementById(
+            "alert"
+        );
+
+    alert.innerText = message;
+
+    alert.className =
+        "alert " + type;
+
+    alert.style.display =
+        "block";
+}
+
+
+// =====================================================
+// LOAD PATIENT
+// =====================================================
+
+async function loadPatient() {
 
     const patientId =
         document
-        .getElementById("patientId")
-        .value
-        .trim();
-
-
-    const error =
-        document
-        .getElementById("error");
-
-
-    error.innerText = "";
+            .getElementById(
+                "patientId"
+            )
+            .value
+            .trim();
 
 
     if (!patientId) {
 
-        error.innerText =
-            "Please enter a Patient ID.";
+        showAlert(
+            "Please enter a Patient ID.",
+            "error"
+        );
 
         return;
     }
@@ -668,7 +845,8 @@ async function assessPatient() {
 
         const response =
             await fetch(
-                `/assess/${patientId}`
+                "/api/assessment/"
+                + patientId
             );
 
 
@@ -680,411 +858,735 @@ async function assessPatient() {
 
             throw new Error(
                 data.detail ||
-                "Unable to assess patient"
+                data.error ||
+                "Patient could not be loaded."
             );
-
         }
 
 
-        displayDashboard(data);
+        const patient =
+            data.patient;
 
 
-    }
+        // ---------------------------------------------
+        // PATIENT
+        // ---------------------------------------------
 
-    catch (err) {
-
-        console.error(err);
-
-        error.innerText =
-            "Unable to assess patient: "
-            + err.message;
-
-    }
-
-}
+        document.getElementById(
+            "patientName"
+        ).innerText =
+            patient.name ||
+            "Unknown Patient";
 
 
-// ========================================================
-// DISPLAY DASHBOARD
-// ========================================================
-
-function displayDashboard(data) {
-
-
-    // ----------------------------------------------------
-    // Patient
-    // ----------------------------------------------------
-
-    document
-        .getElementById("patientName")
-        .innerText =
-            data.patient.name;
-
-
-    document
-        .getElementById("patientIdentifier")
-        .innerText =
-            data.patient.patient_id;
-
-
-    document
-        .getElementById("patientAge")
-        .innerText =
-            data.patient.age;
-
-
-    document
-        .getElementById("patientGender")
-        .innerText =
-            data.patient.gender;
-
-
-    // ----------------------------------------------------
-    // Risk
-    // ----------------------------------------------------
-
-    const riskLevel =
-        document
-        .getElementById("riskLevel");
-
-
-    riskLevel.innerText =
-        data.risk.level;
-
-
-    riskLevel.className =
-        "risk-level "
-        + data.risk.level.toLowerCase();
-
-
-    document
-        .getElementById("riskScore")
-        .innerText =
-            data.risk.risk_score;
-
-
-    document
-        .getElementById("clinicalScore")
-        .innerText =
-            data.risk.clinical_trend_score;
-
-
-    document
-        .getElementById("signalCount")
-        .innerText =
-            data.risk.risk_signals.length;
-
-
-    // ----------------------------------------------------
-    // Probabilities
-    // ----------------------------------------------------
-
-    const low =
-        data.risk.probabilities.LOW || 0;
-
-    const medium =
-        data.risk.probabilities.MEDIUM || 0;
-
-    const high =
-        data.risk.probabilities.HIGH || 0;
-
-
-    document
-        .getElementById("lowProbability")
-        .innerText =
-            low.toFixed(2) + "%";
-
-
-    document
-        .getElementById("mediumProbability")
-        .innerText =
-            medium.toFixed(2) + "%";
-
-
-    document
-        .getElementById("highProbability")
-        .innerText =
-            high.toFixed(2) + "%";
-
-
-    document
-        .getElementById("lowBar")
-        .style.width =
-            low + "%";
-
-
-    document
-        .getElementById("mediumBar")
-        .style.width =
-            medium + "%";
-
-
-    document
-        .getElementById("highBar")
-        .style.width =
-            high + "%";
-
-
-    // ----------------------------------------------------
-    // Vitals
-    // ----------------------------------------------------
-
-    const vitals =
-        data.vitals;
-
-
-    document
-        .getElementById("heartRate")
-        .innerText =
-            formatValue(
-                vitals.heart_rate
+        document.getElementById(
+            "patientIdDisplay"
+        ).innerText =
+            "Patient ID: "
+            + (
+                patient.patient_id ||
+                patientId
             );
 
 
-    document
-        .getElementById("systolic")
-        .innerText =
-            formatValue(
-                vitals.systolic_blood_pressure
-            );
+        document.getElementById(
+            "age"
+        ).innerText =
+            patient.age ??
+            "Not available";
 
 
-    document
-        .getElementById("diastolic")
-        .innerText =
-            formatValue(
-                vitals.diastolic_blood_pressure
-            );
+        document.getElementById(
+            "gender"
+        ).innerText =
+            patient.gender ||
+            "Not available";
 
 
-    document
-        .getElementById("respiratory")
-        .innerText =
-            formatValue(
-                vitals.respiratory_rate
-            );
+        document.getElementById(
+            "symptoms"
+        ).innerText =
+            patient.symptoms ||
+            "No symptoms recorded";
 
 
-    document
-        .getElementById("temperature")
-        .innerText =
-            formatValue(
-                vitals.temperature
-            );
+        document.getElementById(
+            "history"
+        ).innerText =
+            patient.medical_history ||
+            "No medical history recorded";
 
 
-    document
-        .getElementById("oxygen")
-        .innerText =
-            formatValue(
-                vitals.oxygen_saturation
-            );
+        document.getElementById(
+            "medications"
+        ).innerText =
+            patient.medications ||
+            "No medications recorded";
 
 
-    // ----------------------------------------------------
-    // Risk Signals
-    // ----------------------------------------------------
-
-    const signals =
-        document
-        .getElementById("riskSignals");
+        document.getElementById(
+            "observations"
+        ).innerText =
+            patient.observations ||
+            "No observations recorded";
 
 
-    signals.innerHTML = "";
+        // ---------------------------------------------
+        // RISK
+        // ---------------------------------------------
+
+        const risk =
+            data.risk;
 
 
-    data.risk.risk_signals
-        .forEach(
-            function(signal) {
+        document.getElementById(
+            "riskScore"
+        ).innerText =
+            risk.score + "/100";
 
-                const li =
-                    document.createElement(
-                        "li"
-                    );
 
-                li.innerText =
-                    signal;
+        document.getElementById(
+            "riskLevel"
+        ).innerText =
+            risk.level + " RISK";
 
-                signals.appendChild(
-                    li
-                );
 
-            }
+        document.getElementById(
+            "modelName"
+        ).innerText =
+            risk.model;
+
+
+        // ---------------------------------------------
+        // TREND
+        // ---------------------------------------------
+
+        renderTrend(
+            data.trend
         );
 
 
-    // ----------------------------------------------------
-    // History
-    // ----------------------------------------------------
+        // ---------------------------------------------
+        // SAFETY
+        // ---------------------------------------------
 
-    document
-        .getElementById("conditions")
-        .innerText =
-            formatNumber(
-                data.history.conditions
-            );
+        renderSafety(
+            data.safety
+        );
 
 
-    document
-        .getElementById("encounters")
-        .innerText =
-            formatNumber(
-                data.history.encounters
-            );
+        // ---------------------------------------------
+        // DOCUMENTS
+        // ---------------------------------------------
+
+        loadDocuments(
+            patientId
+        );
 
 
-    document
-        .getElementById("medications")
-        .innerText =
-            formatNumber(
-                data.history.medications
-            );
+        showAlert(
+            "Patient loaded successfully.",
+            "success"
+        );
 
 
-    document
-        .getElementById("observations")
-        .innerText =
-            formatNumber(
-                data.history.observations
-            );
+    } catch (error) {
+
+        console.error(
+            error
+        );
+
+        showAlert(
+            error.message,
+            "error"
+        );
+    }
+}
 
 
-    // ----------------------------------------------------
-    // Model
-    // ----------------------------------------------------
+// =====================================================
+// TREND
+// =====================================================
 
-    document
-        .getElementById("modelName")
-        .innerText =
-            data.model.name;
+function renderTrend(
+    trend
+) {
+
+    let html = "";
+
+    html += `
+        <div class="trend">
+
+            <strong>
+                Status:
+            </strong>
+
+            ${trend.status}
+
+            <br><br>
+
+            <strong>
+                Deterioration:
+            </strong>
+
+            ${
+                trend.deterioration_detected
+                    ? "Detected"
+                    : "Not detected"
+            }
+
+        </div>
+    `;
 
 
-    const featureContainer =
-        document
-        .getElementById("modelFeatures");
+    if (
+        trend.trends &&
+        trend.trends.length > 0
+    ) {
 
+        trend.trends.forEach(
+            item => {
 
-    featureContainer.innerHTML = "";
+                html += `
+                    <div class="trend">
 
+                        <strong>
+                            ${item.metric}
+                        </strong>
 
-    data.model.features
-        .forEach(
-            function(feature) {
+                        <br>
 
-                const span =
-                    document.createElement(
-                        "span"
-                    );
+                        Direction:
+                        ${item.direction}
 
-                span.innerText =
-                    feature;
+                        <br>
 
-                featureContainer
-                    .appendChild(span);
+                        Deterioration:
+                        ${
+                            item.monotonic_deterioration
+                                ? "Yes"
+                                : "No"
+                        }
 
+                    </div>
+                `;
             }
         );
 
+    }
+
+
+    if (
+        trend.missing_observations &&
+        trend.missing_observations.length
+    ) {
+
+        html += `
+            <div class="trend">
+
+                <strong>
+                    Missing observations:
+                </strong>
+
+                ${trend.missing_observations.join(", ")}
+
+            </div>
+        `;
+    }
+
+
+    document.getElementById(
+        "trendResult"
+    ).innerHTML = html;
 }
 
 
-// ========================================================
-// FORMAT VALUE
-// ========================================================
+// =====================================================
+// SAFETY
+// =====================================================
 
-function formatValue(value) {
+function renderSafety(
+    safety
+) {
+
+    let html = "";
+
+    html += `
+        <div class="trend">
+
+            <div
+                class="status ${safety.status}"
+            >
+                ${safety.status}
+            </div>
+
+        </div>
+    `;
+
 
     if (
-        value === null ||
-        value === undefined ||
-        value === 0
+        safety.safety_findings &&
+        safety.safety_findings.length
     ) {
 
-        return "--";
+        html += `
+            <h3>
+                Safety Findings
+            </h3>
+        `;
 
+        safety.safety_findings.forEach(
+            finding => {
+
+                html += `
+                    <div class="signal">
+                        ${finding}
+                    </div>
+                `;
+            }
+        );
     }
+
 
     if (
-        typeof value === "number"
+        safety.triggered_rules &&
+        safety.triggered_rules.length
     ) {
 
-        return value.toFixed(1);
+        html += `
+            <h3>
+                Triggered Rules
+            </h3>
+        `;
 
+        safety.triggered_rules.forEach(
+            rule => {
+
+                html += `
+                    <div class="signal">
+                        ${rule}
+                    </div>
+                `;
+            }
+        );
     }
 
-    return value;
 
+    if (
+        safety.missing_required_data &&
+        safety.missing_required_data.length
+    ) {
+
+        html += `
+            <h3>
+                Missing Required Data
+            </h3>
+
+            <div class="signal">
+                ${
+                    safety
+                        .missing_required_data
+                        .join(", ")
+                }
+            </div>
+        `;
+    }
+
+
+    if (
+        safety.rationale &&
+        safety.rationale.length
+    ) {
+
+        html += `
+            <h3>
+                Rationale
+            </h3>
+        `;
+
+        safety.rationale.forEach(
+            reason => {
+
+                html += `
+                    <div class="signal">
+                        ${reason}
+                    </div>
+                `;
+            }
+        );
+    }
+
+
+    document.getElementById(
+        "safetyResult"
+    ).innerHTML = html;
 }
 
 
-// ========================================================
-// FORMAT NUMBER
-// ========================================================
+// =====================================================
+// UPLOAD DOCUMENT
+// =====================================================
 
-function formatNumber(value) {
+async function uploadDocument() {
 
-    if (
-        value === null ||
-        value === undefined
-    ) {
+    const patientId =
+        document
+            .getElementById(
+                "patientId"
+            )
+            .value
+            .trim();
 
-        return "0";
 
+    const file =
+        document
+            .getElementById(
+                "documentFile"
+            )
+            .files[0];
+
+
+    if (!patientId) {
+
+        showAlert(
+            "Enter Patient ID first.",
+            "error"
+        );
+
+        return;
     }
 
-    return Number(value)
-        .toLocaleString();
 
-}
+    if (!file) {
+
+        showAlert(
+            "Please select a document.",
+            "error"
+        );
+
+        return;
+    }
 
 
-// ========================================================
-// CHECK SERVER
-// ========================================================
+    const formData =
+        new FormData();
 
-async function checkServer() {
+
+    formData.append(
+        "patient_id",
+        patientId
+    );
+
+
+    formData.append(
+        "file",
+        file
+    );
+
 
     try {
 
         const response =
             await fetch(
-                "/health"
+                "/upload-document",
+                {
+
+                    method: "POST",
+
+                    body: formData
+                }
             );
 
 
-        if (response.ok) {
+        const data =
+            await response.json();
 
-            document
-                .getElementById(
-                    "serverStatus"
-                )
-                .classList
-                .add("online");
 
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                data.detail ||
+                "Upload failed."
+            );
         }
 
-    }
 
-    catch {
-
-        console.log(
-            "FastAPI server unavailable"
+        showAlert(
+            "Document stored successfully in SQL.",
+            "success"
         );
 
-    }
 
+        document
+            .getElementById(
+                "documentFile"
+            )
+            .value = "";
+
+
+        loadDocuments(
+            patientId
+        );
+
+
+    } catch (error) {
+
+        showAlert(
+            error.message,
+            "error"
+        );
+    }
 }
 
 
-// ========================================================
-// START
-// ========================================================
+// =====================================================
+// SAVE TEXT
+// =====================================================
 
-checkServer();
+async function saveText() {
 
+    const patientId =
+        document
+            .getElementById(
+                "patientId"
+            )
+            .value
+            .trim();
+
+
+    const text =
+        document
+            .getElementById(
+                "clinicalText"
+            )
+            .value
+            .trim();
+
+
+    if (!patientId) {
+
+        showAlert(
+            "Enter Patient ID first.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (!text) {
+
+        showAlert(
+            "Enter some clinical text.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const formData =
+        new FormData();
+
+
+    formData.append(
+        "patient_id",
+        patientId
+    );
+
+
+    formData.append(
+        "text_content",
+        text
+    );
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/upload-document",
+                {
+
+                    method: "POST",
+
+                    body: formData
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.error ||
+                "Text could not be saved."
+            );
+        }
+
+
+        showAlert(
+            "Clinical text stored successfully.",
+            "success"
+        );
+
+
+        document
+            .getElementById(
+                "clinicalText"
+            )
+            .value = "";
+
+
+        loadDocuments(
+            patientId
+        );
+
+
+    } catch (error) {
+
+        showAlert(
+            error.message,
+            "error"
+        );
+    }
+}
+
+
+// =====================================================
+// LOAD DOCUMENTS
+// =====================================================
+
+async function loadDocuments(
+    patientId
+) {
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/documents/"
+                + patientId
+            );
+
+
+        const data =
+            await response.json();
+
+
+        const container =
+            document.getElementById(
+                "documents"
+            );
+
+
+        if (
+            !data.documents ||
+            data.documents.length === 0
+        ) {
+
+            container.innerHTML =
+                "No documents stored.";
+
+            return;
+        }
+
+
+        container.innerHTML = "";
+
+
+        data.documents.forEach(
+            doc => {
+
+                const div =
+                    document.createElement(
+                        "div"
+                    );
+
+
+                div.className =
+                    "document";
+
+
+                div.innerHTML = `
+
+                    <div class="document-name">
+                        ${doc.filename}
+                    </div>
+
+                    <div class="small">
+                        Type:
+                        ${doc.content_type}
+                    </div>
+
+                    <div class="small">
+                        Uploaded:
+                        ${doc.uploaded_at}
+                    </div>
+
+                    <br>
+
+                    ${
+                        doc.content_type ===
+                        "text/plain"
+                        &&
+                        doc.text_content
+                        ?
+                        `
+                        <div class="signal">
+                            ${doc.text_content}
+                        </div>
+                        `
+                        :
+                        ""
+                    }
+
+                `;
+
+
+                container.appendChild(
+                    div
+                );
+            }
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Document loading error:",
+            error
+        );
+    }
+}
+
+
+// =====================================================
+// AUTO LOAD
+// =====================================================
+
+window.onload = function() {
+
+    const patientId =
+        document
+            .getElementById(
+                "patientId"
+            )
+            .value
+            .trim();
+
+
+    if (patientId) {
+
+        loadPatient();
+    }
+};
 
 </script>
-
 
 </body>
 

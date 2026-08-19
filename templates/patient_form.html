@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Clinical AI - Patient Registration</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #102a43;
+        }
+
+        .header {
+            background: #12365c;
+            color: white;
+            padding: 22px 50px;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+
+        .header p {
+            margin: 5px 0 0;
+            opacity: 0.85;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin: 40px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #12365c;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .full {
+            grid-column: span 2;
+        }
+
+        label {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input,
+        select,
+        textarea {
+
+            padding: 13px;
+
+            border: 1px solid #cbd5e1;
+
+            border-radius: 8px;
+
+            font-size: 15px;
+
+            outline: none;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+
+            border-color: #1976d2;
+
+            box-shadow: 0 0 0 2px rgba(25,118,210,0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .button-container {
+            margin-top: 30px;
+            text-align: right;
+        }
+
+        button {
+
+            background: #1769e0;
+
+            color: white;
+
+            border: none;
+
+            padding: 15px 35px;
+
+            font-size: 16px;
+
+            font-weight: bold;
+
+            border-radius: 8px;
+
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1257bd;
+        }
+
+        button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        #message {
+
+            margin-top: 20px;
+
+            padding: 15px;
+
+            border-radius: 8px;
+
+            display: none;
+
+            font-weight: bold;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        @media(max-width: 700px) {
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: span 1;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+    <h1>Clinical AI Decision Support System</h1>
+
+    <p>Patient Registration</p>
+
+</div>
+
+
+<div class="container">
+
+    <div class="card">
+
+        <h2>Enter Patient Details</h2>
+
+
+        <form id="patientForm">
+
+
+            <div class="grid">
+
+
+                <!-- NAME -->
+
+                <div class="field">
+
+                    <label for="name">
+                        Patient Name *
+                    </label>
+
+                    <input
+                        type="text"
+                        id="name"
+                        required
+                        placeholder="Enter patient name">
+
+                </div>
+
+
+                <!-- AGE -->
+
+                <div class="field">
+
+                    <label for="age">
+                        Age
+                    </label>
+
+                    <input
+                        type="number"
+                        id="age"
+                        min="0"
+                        max="120"
+                        placeholder="Enter age">
+
+                </div>
+
+
+                <!-- GENDER -->
+
+                <div class="field">
+
+                    <label for="gender">
+                        Gender
+                    </label>
+
+                    <select id="gender">
+
+                        <option value="">
+                            Select gender
+                        </option>
+
+                        <option value="Male">
+                            Male
+                        </option>
+
+                        <option value="Female">
+                            Female
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- SYMPTOMS -->
+
+                <div class="field">
+
+                    <label for="symptoms">
+                        Symptoms
+                    </label>
+
+                    <input
+                        type="text"
+                        id="symptoms"
+                        placeholder="Fever, cough, fatigue">
+
+                </div>
+
+
+                <!-- MEDICAL HISTORY -->
+
+                <div class="field full">
+
+                    <label for="medical_history">
+                        Medical History
+                    </label>
+
+                    <textarea
+                        id="medical_history"
+                        placeholder="Enter previous medical conditions"></textarea>
+
+                </div>
+
+
+                <!-- MEDICATIONS -->
+
+                <div class="field full">
+
+                    <label for="medications">
+                        Current Medications
+                    </label>
+
+                    <textarea
+                        id="medications"
+                        placeholder="Enter current medications"></textarea>
+
+                </div>
+
+
+                <!-- OBSERVATIONS -->
+
+                <div class="field full">
+
+                    <label for="observations">
+                        Clinical Observations
+                    </label>
+
+                    <textarea
+                        id="observations"
+                        placeholder="Example: Heart Rate 72 bpm, BP 118/76 mmHg, SpO2 98%, Respiratory Rate 16/min, Temperature 36.7 C"></textarea>
+
+                </div>
+
+
+            </div>
+
+
+            <div class="button-container">
+
+                <button
+                    type="submit"
+                    id="submitButton">
+
+                    Create Patient
+
+                </button>
+
+            </div>
+
+
+        </form>
+
+
+        <div id="message"></div>
+
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+const form = document.getElementById("patientForm");
+
+const button = document.getElementById("submitButton");
+
+const message = document.getElementById("message");
+
+
+form.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+
+    // Disable button
+
+    button.disabled = true;
+
+    button.textContent = "Creating Patient...";
+
+
+    message.style.display = "none";
+
+
+    // Collect form values
+
+    const patientData = {
+
+        name: document.getElementById("name").value,
+
+        age: document.getElementById("age").value
+            ? parseInt(document.getElementById("age").value)
+            : null,
+
+        gender: document.getElementById("gender").value || null,
+
+        symptoms:
+            document.getElementById("symptoms").value || null,
+
+        medical_history:
+            document.getElementById("medical_history").value || null,
+
+        medications:
+            document.getElementById("medications").value || null,
+
+        observations:
+            document.getElementById("observations").value || null
+
+    };
+
+
+    try {
+
+
+        // ====================================================
+        // SEND DATA TO FASTAPI
+        // ====================================================
+
+        const response = await fetch(
+            "http://127.0.0.1:8000/patients",
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(patientData)
+
+            }
+        );
+
+
+        const data = await response.json();
+
+
+        // ====================================================
+        // HANDLE ERROR
+        // ====================================================
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail || "Failed to create patient"
+            );
+
+        }
+
+
+        // ====================================================
+        // SUCCESS
+        // ====================================================
+
+        console.log("Patient created:", data);
+
+
+        // Store patient ID
+
+        localStorage.setItem(
+            "patient_id",
+            data.patient_id
+        );
+
+
+        // Redirect to patient-created page
+
+        window.location.href =
+            "/patient-created?patient_id="
+            + encodeURIComponent(data.patient_id);
+
+
+    }
+
+
+    catch(error) {
+
+
+        console.error(error);
+
+
+        message.className = "error";
+
+        message.textContent =
+            "Unable to create patient. "
+            + error.message;
+
+        message.style.display = "block";
+
+
+        button.disabled = false;
+
+        button.textContent = "Create Patient";
+
+    }
+
+});
+
+
+</script>
+
+
+</body>
+
+</html>

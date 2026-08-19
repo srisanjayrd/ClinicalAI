@@ -1,148 +1,196 @@
-from typing import List
+import re
+from typing import Optional
 
 
-# =========================================================
-# BASIC TREND CALCULATION
-# =========================================================
+# ------------------------------------------------------
+# EXTRACT VITALS
+# ------------------------------------------------------
 
-def calculate_trend(values: List[float]):
+def extract_vitals(observations):
 
-    if values is None or len(values) == 0:
+    if not observations:
+        return {}
 
-        return {
-            "status": "insufficient_data",
-            "baseline": None,
-            "current": None,
-            "change": None,
-            "change_percent": None,
-            "direction": "unknown",
-            "trend": "unknown"
-        }
+    text = str(observations).lower()
 
+    vitals = {}
 
-    if len(values) == 1:
+    # Heart rate
+    match = re.search(
+        r"(?:heart\s*rate|hr|pulse)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-        return {
-            "status": "insufficient_data",
-            "baseline": values[0],
-            "current": values[0],
-            "change": 0,
-            "change_percent": 0,
-            "direction": "stable",
-            "trend": "single_measurement"
-        }
+    if match:
+        vitals["heart_rate"] = float(match.group(1))
 
+    # SpO2
+    match = re.search(
+        r"(?:spo2|oxygen\s*saturation|oxygen)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-    baseline = values[0]
+    if match:
+        vitals["spo2"] = float(match.group(1))
 
-    current = values[-1]
+    # Blood pressure
+    match = re.search(
+        r"(?:bp|blood\s*pressure)\s*[:=]?\s*(\d+)\s*/\s*(\d+)",
+        text
+    )
 
-    change = current - baseline
+    if match:
+        vitals["systolic"] = float(match.group(1))
+        vitals["diastolic"] = float(match.group(2))
 
+    # Respiratory rate
+    match = re.search(
+        r"(?:respiratory\s*rate|rr)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-    if baseline != 0:
+    if match:
+        vitals["respiratory_rate"] = float(match.group(1))
 
-        change_percent = (
-            change / abs(baseline)
-        ) * 100
+    # Temperature
+    match = re.search(
+        r"(?:temperature|temp)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-    else:
+    if match:
+        vitals["temperature"] = float(match.group(1))
 
-        change_percent = 0
-
-
-    # -----------------------------------------------------
-    # DIRECTION
-    # -----------------------------------------------------
-
-    if change_percent > 5:
-
-        direction = "increasing"
-
-    elif change_percent < -5:
-
-        direction = "decreasing"
-
-    else:
-
-        direction = "stable"
+    return vitals
 
 
-    # -----------------------------------------------------
-    # TREND
-    # -----------------------------------------------------
+# ------------------------------------------------------
+# ANALYZE TREND
+# ------------------------------------------------------
 
-    if len(values) >= 4:
+def analyze_trend(patient):
 
-        first_half = sum(
-            values[:len(values)//2]
-        ) / (len(values)//2)
+    observations = patient.get("observations")
 
-        second_half = sum(
-            values[len(values)//2:]
-        ) / len(values[len(values)//2:])
+    vitals = extract_vitals(observations)
 
+    trends = []
+    missing = []
 
-        difference = (
-            second_half - first_half
-        )
+    # ----------------------------------------------
+    # CURRENT VITALS
+    # ----------------------------------------------
 
+    if "spo2" in vitals:
 
-        if abs(difference) < 0.05:
+        spo2 = vitals["spo2"]
 
-            trend = "stable"
+        if spo2 < 90:
+            direction = "decreasing"
+            deterioration = True
 
-        elif difference > 0:
-
-            trend = "progressive_increase"
+        elif spo2 < 94:
+            direction = "concerning"
+            deterioration = True
 
         else:
+            direction = "stable"
+            deterioration = False
 
-            trend = "progressive_decrease"
+        trends.append({
+            "metric": "SpO2",
+            "direction": direction,
+            "absolute_change": None,
+            "percentage_change": None,
+            "baseline_deviation": None,
+            "monotonic_deterioration": deterioration
+        })
 
     else:
+        missing.append("SpO2")
 
-        trend = direction
+    # ----------------------------------------------
+    # HEART RATE
+    # ----------------------------------------------
 
+    if "heart_rate" in vitals:
 
-    # -----------------------------------------------------
-    # DETERIORATION
-    # -----------------------------------------------------
+        hr = vitals["heart_rate"]
 
-    deterioration = False
+        if hr > 120:
+            direction = "increasing"
+            deterioration = True
 
-    if abs(change_percent) >= 20:
+        elif hr > 100:
+            direction = "elevated"
+            deterioration = True
 
-        deterioration = True
+        else:
+            direction = "stable"
+            deterioration = False
 
+        trends.append({
+            "metric": "Heart Rate",
+            "direction": direction,
+            "absolute_change": None,
+            "percentage_change": None,
+            "baseline_deviation": None,
+            "monotonic_deterioration": deterioration
+        })
+
+    else:
+        missing.append("Heart Rate")
+
+    # ----------------------------------------------
+    # BLOOD PRESSURE
+    # ----------------------------------------------
+
+    if "systolic" in vitals:
+
+        systolic = vitals["systolic"]
+
+        if systolic >= 180:
+            direction = "severely elevated"
+            deterioration = True
+
+        elif systolic >= 140:
+            direction = "elevated"
+            deterioration = True
+
+        else:
+            direction = "stable"
+            deterioration = False
+
+        trends.append({
+            "metric": "Systolic Blood Pressure",
+            "direction": direction,
+            "absolute_change": None,
+            "percentage_change": None,
+            "baseline_deviation": None,
+            "monotonic_deterioration": deterioration
+        })
+
+    else:
+        missing.append("Blood Pressure")
+
+    # ----------------------------------------------
+    # DETERMINE OVERALL TREND
+    # ----------------------------------------------
+
+    deterioration_detected = any(
+        item["monotonic_deterioration"]
+        for item in trends
+    )
+
+    if not trends:
+        status = "INSUFFICIENT_DATA"
+
+    else:
+        status = "ANALYZED"
 
     return {
-
-        "status": "success",
-
-        "baseline": round(
-            baseline,
-            2
-        ),
-
-        "current": round(
-            current,
-            2
-        ),
-
-        "change": round(
-            change,
-            2
-        ),
-
-        "change_percent": round(
-            change_percent,
-            2
-        ),
-
-        "direction": direction,
-
-        "trend": trend,
-
-        "deterioration": deterioration
+        "status": status,
+        "trends": trends,
+        "deterioration_detected": deterioration_detected,
+        "missing_observations": missing
     }

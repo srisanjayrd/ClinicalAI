@@ -1,29 +1,31 @@
-from fastapi import FastAPI, HTTPException
+# fastapi_app.py
+
+from fastapi import FastAPI, HTTPException, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
-
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from typing import Optional
+from pathlib import Path
+import sqlite3
+import uuid
+import shutil
 import os
-import pickle
-import numpy as np
-
-from database import (
-    check_database,
-    get_patient,
-    get_patient_full_data,
-    get_latest_observations,
-    get_connection
-)
-
 
 # ============================================================
-# FASTAPI APPLICATION
+# CONFIGURATION
 # ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE_FILE = BASE_DIR / "clinical_ai.db"
+UPLOAD_DIR = BASE_DIR / "data" / "patient_documents"
+
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="Clinical AI Decision Support System",
-    description="Clinical AI backend with database and ML risk prediction",
+    description="Patient management and clinical decision support API",
     version="1.0.0"
 )
-
 
 # ============================================================
 # CORS
@@ -37,103 +39,71 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 # ============================================================
-# PATHS
+# DATABASE CONNECTION
 # ============================================================
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-MODEL_PATH = os.path.join(
-    BASE_DIR,
-    "best_clinical_model.pkl"
-)
-
-IMPUTER_PATH = os.path.join(
-    BASE_DIR,
-    "clinical_imputer.pkl"
-)
-
-SCALER_PATH = os.path.join(
-    BASE_DIR,
-    "clinical_scaler.pkl"
-)
-
-ENCODER_PATH = os.path.join(
-    BASE_DIR,
-    "risk_label_encoder.pkl"
-)
-
-FEATURES_PATH = os.path.join(
-    BASE_DIR,
-    "model_features.pkl"
-)
+def get_db():
+    conn = sqlite3.connect(DATABASE_FILE)
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 # ============================================================
-# LOAD ML MODEL
+# DATABASE INITIALIZATION
 # ============================================================
 
-model = None
-imputer = None
-scaler = None
-label_encoder = None
-model_features = None
+def init_database():
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Patients table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS patients (
+            patient_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            age INTEGER,
+            gender TEXT,
+            symptoms TEXT,
+            medical_history TEXT,
+            medications TEXT,
+            observations TEXT
+        )
+    """)
+
+    # Documents table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS patient_documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patient_id TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            file_type TEXT,
+            file_path TEXT NOT NULL,
+            uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(patient_id) REFERENCES patients(patient_id)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
 
 
-def load_ml_components():
-
-    global model
-    global imputer
-    global scaler
-    global label_encoder
-    global model_features
-
-    try:
-
-        with open(MODEL_PATH, "rb") as f:
-            model = pickle.load(f)
-
-        with open(IMPUTER_PATH, "rb") as f:
-            imputer = pickle.load(f)
-
-        with open(SCALER_PATH, "rb") as f:
-            scaler = pickle.load(f)
-
-        with open(ENCODER_PATH, "rb") as f:
-            label_encoder = pickle.load(f)
-
-        with open(FEATURES_PATH, "rb") as f:
-            model_features = pickle.load(f)
-
-        print()
-        print("=" * 70)
-        print("ML MODEL LOADED")
-        print("=" * 70)
-
-        print("Model:", type(model).__name__)
-
-        try:
-            print("Features:", len(model_features))
-        except Exception:
-            print("Features: Unknown")
-
-        print("=" * 70)
-        print()
-
-        return True
-
-    except Exception as e:
-
-        print()
-        print("WARNING: ML MODEL COULD NOT BE LOADED")
-        print(str(e))
-        print()
-
-        return False
+init_database()
 
 
-load_ml_components()
+# ============================================================
+# PYDANTIC MODEL
+# ============================================================
+
+class PatientCreate(BaseModel):
+    name: str
+    age: Optional[int] = None
+    gender: Optional[str] = None
+    symptoms: Optional[str] = None
+    medical_history: Optional[str] = None
+    medications: Optional[str] = None
+    observations: Optional[str] = None
 
 
 # ============================================================
@@ -144,37 +114,83 @@ load_ml_components()
 def root():
 
     return {
-        "application": "Clinical AI Decision Support System",
+        "system": "Clinical AI Decision Support System",
         "status": "running",
         "database": "SQLite",
-        "api": "FastAPI",
-        "docs": "/docs"
+        "database_file": str(DATABASE_FILE)
     }
 
 
 # ============================================================
-# HEALTH
+# HEALTH CHECK
 # ============================================================
 
 @app.get("/health")
 def health():
 
-    db = check_database()
-
     return {
         "status": "healthy",
-        "database": db
+        "database": "connected"
     }
 
 
 # ============================================================
-# DATABASE STATUS
+# CREATE PATIENT
 # ============================================================
 
-@app.get("/database")
-def database_status():
+@app.post("/patients")
+def create_patient(patient: PatientCreate):
 
-    return check_database()
+    patient_id = str(uuid.uuid4())
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute("""
+            INSERT INTO patients (
+                patient_id,
+                name,
+                age,
+                gender,
+                symptoms,
+                medical_history,
+                medications,
+                observations
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            patient_id,
+            patient.name,
+            patient.age,
+            patient.gender,
+            patient.symptoms,
+            patient.medical_history,
+            patient.medications,
+            patient.observations
+        ))
+
+        conn.commit()
+
+    except Exception as e:
+
+        conn.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+    finally:
+
+        conn.close()
+
+    return {
+        "success": True,
+        "message": "Patient created successfully",
+        "patient_id": patient_id,
+        "name": patient.name
+    }
 
 
 # ============================================================
@@ -184,444 +200,589 @@ def database_status():
 @app.get("/patients")
 def get_patients():
 
-    conn = get_connection()
-
+    conn = get_db()
     cursor = conn.cursor()
 
-    cursor.execute(
-        """
+    cursor.execute("""
         SELECT *
         FROM patients
-        LIMIT 100
-        """
-    )
+        ORDER BY rowid DESC
+    """)
 
-    rows = cursor.fetchall()
+    patients = cursor.fetchall()
 
     conn.close()
 
-    patients = [dict(row) for row in rows]
-
     return {
-        "status": "success",
         "count": len(patients),
-        "patients": patients
+        "patients": [dict(patient) for patient in patients]
     }
 
 
 # ============================================================
-# GET PATIENT
+# GET SINGLE PATIENT
 # ============================================================
 
 @app.get("/patient/{patient_id}")
-def get_patient_api(patient_id: str):
+def get_patient(patient_id: str):
 
-    patient = get_patient(patient_id)
+    conn = get_db()
+    cursor = conn.cursor()
 
-    if not patient:
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    patient = cursor.fetchone()
+
+    conn.close()
+
+    if patient is None:
 
         raise HTTPException(
             status_code=404,
             detail="Patient not found"
         )
 
-    vitals = get_latest_observations(patient_id)
-
-    return {
-        "status": "success",
-        "patient": patient,
-        "vitals": vitals
-    }
+    return dict(patient)
 
 
 # ============================================================
-# BUILD ML FEATURES
+# UPDATE PATIENT
 # ============================================================
 
-def normalize_name(name):
-
-    return (
-        str(name)
-        .lower()
-        .replace(" ", "_")
-        .replace("-", "_")
-        .replace("/", "_")
-    )
-
-
-def build_feature_dictionary(patient, vitals):
-
-    data = {}
-
-    # --------------------------------------------------------
-    # Patient fields
-    # --------------------------------------------------------
-
-    for key, value in patient.items():
-
-        if key == "vitals":
-            continue
-
-        normalized = normalize_name(key)
-
-        data[normalized] = value
-
-    # --------------------------------------------------------
-    # Vitals
-    # --------------------------------------------------------
-
-    for key, value in vitals.items():
-
-        normalized = normalize_name(key)
-
-        data[normalized] = value
-
-    # --------------------------------------------------------
-    # Common aliases
-    # --------------------------------------------------------
-
-    if "age" in data:
-        data["patient_age"] = data["age"]
-
-    if "heart_rate" in data:
-        data["heartrate"] = data["heart_rate"]
-
-    if "systolic_blood_pressure" in data:
-        data["systolic_bp"] = data[
-            "systolic_blood_pressure"
-        ]
-
-    if "diastolic_blood_pressure" in data:
-        data["diastolic_bp"] = data[
-            "diastolic_blood_pressure"
-        ]
-
-    if "oxygen_saturation" in data:
-        data["spo2"] = data[
-            "oxygen_saturation"
-        ]
-
-    if "respiratory_rate" in data:
-        data["respiratoryrate"] = data[
-            "respiratory_rate"
-        ]
-
-    return data
-
-
-# ============================================================
-# CONVERT VALUE TO NUMERIC
-# ============================================================
-
-def numeric_value(value):
-
-    if value is None:
-        return np.nan
-
-    if isinstance(value, bool):
-        return float(value)
-
-    try:
-        return float(value)
-    except Exception:
-
-        return np.nan
-
-
-# ============================================================
-# CREATE ML INPUT
-# ============================================================
-
-def create_ml_input(patient, vitals):
-
-    if model_features is None:
-
-        raise Exception(
-            "model_features.pkl was not loaded"
-        )
-
-    data = build_feature_dictionary(
-        patient,
-        vitals
-    )
-
-    values = []
-
-    for feature in model_features:
-
-        feature_name = normalize_name(feature)
-
-        value = data.get(
-            feature_name,
-            np.nan
-        )
-
-        values.append(
-            numeric_value(value)
-        )
-
-    X = np.array(
-        values,
-        dtype=float
-    ).reshape(1, -1)
-
-    return X
-
-
-# ============================================================
-# ML RISK PREDICTION
-# ============================================================
-
-def predict_risk(patient, vitals):
-
-    if model is None:
-
-        raise Exception(
-            "ML model is not loaded"
-        )
-
-    X = create_ml_input(
-        patient,
-        vitals
-    )
-
-    # --------------------------------------------------------
-    # Imputation
-    # --------------------------------------------------------
-
-    if imputer is not None:
-
-        X = imputer.transform(X)
-
-    # --------------------------------------------------------
-    # Scaling
-    # --------------------------------------------------------
-
-    if scaler is not None:
-
-        X = scaler.transform(X)
-
-    # --------------------------------------------------------
-    # Prediction
-    # --------------------------------------------------------
-
-    prediction = model.predict(X)[0]
-
-    probabilities = {}
-
-    if hasattr(model, "predict_proba"):
-
-        proba = model.predict_proba(X)[0]
-
-        classes = model.classes_
-
-        for cls, probability in zip(
-            classes,
-            proba
-        ):
-
-            try:
-
-                if label_encoder is not None:
-
-                    label = label_encoder.inverse_transform(
-                        [int(cls)]
-                    )[0]
-
-                else:
-
-                    label = str(cls)
-
-            except Exception:
-
-                label = str(cls)
-
-            probabilities[str(label)] = round(
-                float(probability) * 100,
-                2
-            )
-
-    # --------------------------------------------------------
-    # Predicted label
-    # --------------------------------------------------------
-
-    try:
-
-        if label_encoder is not None:
-
-            risk_label = label_encoder.inverse_transform(
-                [int(prediction)]
-            )[0]
-
-        else:
-
-            risk_label = str(prediction)
-
-    except Exception:
-
-        risk_label = str(prediction)
-
-    risk_label = str(risk_label)
-
-    # --------------------------------------------------------
-    # Calculate risk score
-    # --------------------------------------------------------
-
-    normalized_probabilities = {
-        str(k).lower(): float(v)
-        for k, v in probabilities.items()
-    }
-
-    high_probability = 0
-
-    medium_probability = 0
-
-    low_probability = 0
-
-    for label, probability in normalized_probabilities.items():
-
-        if "high" in label:
-
-            high_probability = probability
-
-        elif "medium" in label or "moderate" in label:
-
-            medium_probability = probability
-
-        elif "low" in label:
-
-            low_probability = probability
-
-    # Weighted risk score
-    risk_score = (
-        low_probability * 0.20
-        + medium_probability * 0.60
-        + high_probability * 1.00
-    )
-
-    risk_score = round(
-        min(100, max(0, risk_score)),
-        2
-    )
-
-    # If probabilities aren't labelled, use prediction
-    if (
-        low_probability == 0
-        and medium_probability == 0
-        and high_probability == 0
-    ):
-
-        if "high" in risk_label.lower():
-
-            risk_score = 85
-
-        elif (
-            "medium" in risk_label.lower()
-            or "moderate" in risk_label.lower()
-        ):
-
-            risk_score = 55
-
-        else:
-
-            risk_score = 20
-
-    return {
-        "risk_level": risk_label,
-        "risk_score": risk_score,
-        "probabilities": probabilities,
-        "model": type(model).__name__,
-        "feature_count": len(model_features)
-    }
-
-
-# ============================================================
-# PATIENT RISK ENDPOINT
-# ============================================================
-
-@app.get("/patient/{patient_id}/risk")
-def patient_risk(patient_id: str):
-
-    patient = get_patient(patient_id)
-
-    if not patient:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Patient not found"
-        )
-
-    vitals = get_latest_observations(
+@app.put("/patient/{patient_id}")
+def update_patient(
+    patient_id: str,
+    patient: PatientCreate
+):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        UPDATE patients
+        SET
+            name = ?,
+            age = ?,
+            gender = ?,
+            symptoms = ?,
+            medical_history = ?,
+            medications = ?,
+            observations = ?
+        WHERE patient_id = ?
+    """, (
+        patient.name,
+        patient.age,
+        patient.gender,
+        patient.symptoms,
+        patient.medical_history,
+        patient.medications,
+        patient.observations,
         patient_id
+    ))
+
+    if cursor.rowcount == 0:
+
+        conn.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "success": True,
+        "message": "Patient updated successfully",
+        "patient_id": patient_id
+    }
+
+
+# ============================================================
+# DELETE PATIENT
+# ============================================================
+
+@app.delete("/patient/{patient_id}")
+def delete_patient(patient_id: str):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    # Delete documents first
+    cursor.execute("""
+        DELETE FROM patient_documents
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    # Delete patient
+    cursor.execute("""
+        DELETE FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    if cursor.rowcount == 0:
+
+        conn.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    conn.commit()
+    conn.close()
+
+    return {
+        "success": True,
+        "message": "Patient deleted successfully"
+    }
+
+
+# ============================================================
+# UPLOAD PATIENT DOCUMENT
+# PDF / IMAGE / TEXT
+# ============================================================
+
+@app.post("/patient/{patient_id}/upload")
+async def upload_patient_document(
+    patient_id: str,
+    file: UploadFile = File(...)
+):
+
+    # Check patient exists
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT patient_id
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    patient = cursor.fetchone()
+
+    conn.close()
+
+    if patient is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    # Allowed file types
+
+    allowed_extensions = {
+        ".pdf",
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".txt",
+        ".docx"
+    }
+
+    original_filename = file.filename or "document"
+
+    extension = Path(original_filename).suffix.lower()
+
+    if extension not in allowed_extensions:
+
+        raise HTTPException(
+            status_code=400,
+            detail="File type not supported. Use PDF, JPG, PNG, TXT or DOCX."
+        )
+
+    # Create unique filename
+
+    unique_filename = (
+        str(uuid.uuid4())
+        + extension
     )
+
+    file_path = UPLOAD_DIR / unique_filename
+
+    # Save file
 
     try:
 
-        risk = predict_risk(
-            patient,
-            vitals
-        )
+        with open(file_path, "wb") as buffer:
+
+            shutil.copyfileobj(
+                file.file,
+                buffer
+            )
 
     except Exception as e:
 
         raise HTTPException(
             status_code=500,
-            detail=f"ML prediction failed: {str(e)}"
+            detail=f"Could not save file: {str(e)}"
         )
 
+    # Store file information in SQL
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    try:
+
+        cursor.execute("""
+            INSERT INTO patient_documents (
+                patient_id,
+                filename,
+                file_type,
+                file_path
+            )
+            VALUES (?, ?, ?, ?)
+        """, (
+            patient_id,
+            original_filename,
+            file.content_type,
+            str(file_path)
+        ))
+
+        conn.commit()
+
+        document_id = cursor.lastrowid
+
+    except Exception as e:
+
+        conn.rollback()
+
+        if file_path.exists():
+            file_path.unlink()
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(e)
+        )
+
+    finally:
+
+        conn.close()
+
     return {
-        "status": "success",
+        "success": True,
+        "message": "Document uploaded successfully",
+        "document_id": document_id,
         "patient_id": patient_id,
-        "patient": patient,
-        "vitals": vitals,
-        "risk": risk
+        "filename": original_filename,
+        "file_type": file.content_type
     }
 
 
 # ============================================================
-# STARTUP MESSAGE
+# GET PATIENT DOCUMENTS
 # ============================================================
 
-@app.on_event("startup")
-def startup_event():
+@app.get("/patient/{patient_id}/documents")
+def get_patient_documents(patient_id: str):
 
-    print()
-    print("=" * 70)
-    print("CLINICAL AI DECISION SUPPORT SYSTEM")
-    print("=" * 70)
+    conn = get_db()
+    cursor = conn.cursor()
 
-    print()
-    print("Database:")
+    cursor.execute("""
+        SELECT
+            id,
+            patient_id,
+            filename,
+            file_type,
+            file_path,
+            uploaded_at
+        FROM patient_documents
+        WHERE patient_id = ?
+        ORDER BY uploaded_at DESC
+    """, (patient_id,))
 
-    db = check_database()
+    documents = cursor.fetchall()
 
-    print(db["path"])
+    conn.close()
 
-    print()
-    print(
-        "Database status:",
-        db["status"].upper()
-    )
+    return {
+        "patient_id": patient_id,
+        "count": len(documents),
+        "documents": [
+            dict(document)
+            for document in documents
+        ]
+    }
 
-    for table, count in db["tables"].items():
 
-        print(
-            f"{table:<20}: {count:,} rows"
+# ============================================================
+# DELETE DOCUMENT
+# ============================================================
+
+@app.delete("/patient/document/{document_id}")
+def delete_document(document_id: int):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT file_path
+        FROM patient_documents
+        WHERE id = ?
+    """, (document_id,))
+
+    document = cursor.fetchone()
+
+    if document is None:
+
+        conn.close()
+
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
         )
 
-    print()
+    file_path = document["file_path"]
 
-    if model is not None:
+    cursor.execute("""
+        DELETE FROM patient_documents
+        WHERE id = ?
+    """, (document_id,))
 
-        print(
-            "ML Model status: LOADED"
+    conn.commit()
+    conn.close()
+
+    # Delete physical file
+
+    try:
+
+        if os.path.exists(file_path):
+            os.remove(file_path)
+
+    except Exception:
+        pass
+
+    return {
+        "success": True,
+        "message": "Document deleted successfully"
+    }
+
+
+# ============================================================
+# AI RISK SCORE
+# ============================================================
+
+@app.get("/patient/{patient_id}/risk")
+def calculate_risk(patient_id: str):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    patient = cursor.fetchone()
+
+    conn.close()
+
+    if patient is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
         )
+
+    score = 20
+    risk_level = "LOW RISK"
+
+    # Basic rule-based scoring
+
+    symptoms = (
+        patient["symptoms"] or ""
+    ).lower()
+
+    history = (
+        patient["medical_history"] or ""
+    ).lower()
+
+    observations = (
+        patient["observations"] or ""
+    ).lower()
+
+    if "fever" in symptoms:
+        score += 10
+
+    if "cough" in symptoms:
+        score += 10
+
+    if "breathing" in symptoms or "shortness" in symptoms:
+        score += 25
+
+    if "hypertension" in history:
+        score += 10
+
+    if "diabetes" in history:
+        score += 10
+
+    if "high bp" in observations:
+        score += 10
+
+    score = min(score, 100)
+
+    if score >= 70:
+
+        risk_level = "HIGH RISK"
+
+    elif score >= 40:
+
+        risk_level = "MODERATE RISK"
 
     else:
 
-        print(
-            "ML Model status: NOT LOADED"
+        risk_level = "LOW RISK"
+
+    return {
+        "patient_id": patient_id,
+        "risk_score": score,
+        "risk_level": risk_level
+    }
+
+
+# ============================================================
+# SAFETY ENGINE
+# ============================================================
+
+@app.get("/patient/{patient_id}/safety")
+def safety_assessment(patient_id: str):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    patient = cursor.fetchone()
+
+    conn.close()
+
+    if patient is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
         )
 
-    print()
-    print("=" * 70)
+    symptoms = (
+        patient["symptoms"] or ""
+    ).lower()
+
+    alerts = []
+
+    # Safety checks
+
+    if "shortness of breath" in symptoms:
+        alerts.append(
+            "Shortness of breath detected."
+        )
+
+    if "chest pain" in symptoms:
+        alerts.append(
+            "Chest pain reported."
+        )
+
+    if "severe bleeding" in symptoms:
+        alerts.append(
+            "Severe bleeding reported."
+        )
+
+    if "unconscious" in symptoms:
+        alerts.append(
+            "Loss of consciousness reported."
+        )
+
+    if len(alerts) > 0:
+
+        status = "ATTENTION REQUIRED"
+
+    else:
+
+        status = "NO IMMEDIATE SAFETY ALERT"
+
+    return {
+        "patient_id": patient_id,
+        "status": status,
+        "alerts": alerts
+    }
+
+
+# ============================================================
+# TREND ENGINE
+# ============================================================
+
+@app.get("/patient/{patient_id}/trend")
+def trend_assessment(patient_id: str):
+
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
+
+    patient = cursor.fetchone()
+
+    conn.close()
+
+    if patient is None:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Patient not found"
+        )
+
+    return {
+        "patient_id": patient_id,
+        "trend_status": "STABLE",
+        "message": "Current patient data available for historical trend analysis."
+    }
+
+
+# ============================================================
+# COMPLETE PATIENT ASSESSMENT
+# ============================================================
+
+@app.get("/patient/{patient_id}/assessment")
+def complete_assessment(patient_id: str):
+
+    patient = get_patient(patient_id)
+
+    risk = calculate_risk(patient_id)
+
+    safety = safety_assessment(patient_id)
+
+    trend = trend_assessment(patient_id)
+
+    return {
+        "patient": patient,
+        "risk": risk,
+        "safety": safety,
+        "trend": trend
+    }
+
+
+# ============================================================
+# STATIC DOCUMENT ACCESS
+# ============================================================
+
+app.mount(
+    "/documents",
+    StaticFiles(directory=str(UPLOAD_DIR)),
+    name="documents"
+)

@@ -1,291 +1,288 @@
-# =========================================================
-# SAFETY ENGINE
-# =========================================================
+import re
 
-def safety_analysis(
 
-    heart_rate=None,
+# ------------------------------------------------------
+# EXTRACT VITALS
+# ------------------------------------------------------
 
-    systolic_bp=None,
+def extract_vitals(observations):
 
-    diastolic_bp=None,
+    if not observations:
+        return {}
 
-    respiratory_rate=None,
+    text = str(observations).lower()
 
-    oxygen_saturation=None,
+    vitals = {}
 
-    temperature=None
-
-):
-
-    signals = []
-
-    score = 0
-
-    missing = []
-
-
-    # =====================================================
-    # HEART RATE
-    # =====================================================
-
-    if heart_rate is None:
-
-        missing.append(
-            "heart_rate"
-        )
-
-    else:
-
-        if heart_rate < 50:
-
-            signals.append({
-                "vital": "heart_rate",
-                "value": heart_rate,
-                "severity": "moderate",
-                "message": "Low heart rate"
-            })
-
-            score += 20
-
-
-        elif heart_rate > 120:
-
-            signals.append({
-                "vital": "heart_rate",
-                "value": heart_rate,
-                "severity": "moderate",
-                "message": "High heart rate"
-            })
-
-            score += 20
-
-
-    # =====================================================
-    # SYSTOLIC BP
-    # =====================================================
-
-    if systolic_bp is None:
-
-        missing.append(
-            "systolic_bp"
-        )
-
-    else:
-
-        if systolic_bp < 90:
-
-            signals.append({
-                "vital": "systolic_bp",
-                "value": systolic_bp,
-                "severity": "high",
-                "message": "Low systolic blood pressure"
-            })
-
-            score += 30
-
-
-        elif systolic_bp >= 180:
-
-            signals.append({
-                "vital": "systolic_bp",
-                "value": systolic_bp,
-                "severity": "high",
-                "message": "Very high systolic blood pressure"
-            })
-
-            score += 30
-
-
-    # =====================================================
-    # DIASTOLIC BP
-    # =====================================================
-
-    if diastolic_bp is None:
-
-        missing.append(
-            "diastolic_bp"
-        )
-
-    else:
-
-        if diastolic_bp >= 120:
-
-            signals.append({
-                "vital": "diastolic_bp",
-                "value": diastolic_bp,
-                "severity": "high",
-                "message": "Very high diastolic blood pressure"
-            })
-
-            score += 30
-
-
-    # =====================================================
-    # RESPIRATORY RATE
-    # =====================================================
-
-    if respiratory_rate is None:
-
-        missing.append(
-            "respiratory_rate"
-        )
-
-    else:
-
-        if respiratory_rate < 8:
-
-            signals.append({
-                "vital": "respiratory_rate",
-                "value": respiratory_rate,
-                "severity": "high",
-                "message": "Low respiratory rate"
-            })
-
-            score += 30
-
-
-        elif respiratory_rate > 30:
-
-            signals.append({
-                "vital": "respiratory_rate",
-                "value": respiratory_rate,
-                "severity": "high",
-                "message": "High respiratory rate"
-            })
-
-            score += 30
-
-
-    # =====================================================
-    # OXYGEN SATURATION
-    # =====================================================
-
-    if oxygen_saturation is None:
-
-        missing.append(
-            "oxygen_saturation"
-        )
-
-    else:
-
-        if oxygen_saturation < 90:
-
-            signals.append({
-                "vital": "oxygen_saturation",
-                "value": oxygen_saturation,
-                "severity": "high",
-                "message": "Very low oxygen saturation"
-            })
-
-            score += 40
-
-
-        elif oxygen_saturation < 94:
-
-            signals.append({
-                "vital": "oxygen_saturation",
-                "value": oxygen_saturation,
-                "severity": "moderate",
-                "message": "Reduced oxygen saturation"
-            })
-
-            score += 20
-
-
-    # =====================================================
-    # TEMPERATURE
-    # =====================================================
-
-    if temperature is None:
-
-        missing.append(
-            "temperature"
-        )
-
-    else:
-
-        if temperature < 35:
-
-            signals.append({
-                "vital": "temperature",
-                "value": temperature,
-                "severity": "high",
-                "message": "Low temperature"
-            })
-
-            score += 30
-
-
-        elif temperature >= 39:
-
-            signals.append({
-                "vital": "temperature",
-                "value": temperature,
-                "severity": "moderate",
-                "message": "High temperature"
-            })
-
-            score += 20
-
-
-    # =====================================================
-    # LIMIT SCORE
-    # =====================================================
-
-    score = min(
-        score,
-        100
+    # SpO2
+    match = re.search(
+        r"(?:spo2|oxygen\s*saturation|oxygen)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
     )
 
+    if match:
+        vitals["spo2"] = float(match.group(1))
 
-    # =====================================================
-    # RISK LEVEL
-    # =====================================================
+    # Heart rate
+    match = re.search(
+        r"(?:heart\s*rate|hr|pulse)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-    if score >= 60:
+    if match:
+        vitals["heart_rate"] = float(match.group(1))
 
-        risk_level = "HIGH"
+    # BP
+    match = re.search(
+        r"(?:bp|blood\s*pressure)\s*[:=]?\s*(\d+)\s*/\s*(\d+)",
+        text
+    )
 
-    elif score >= 30:
+    if match:
+        vitals["systolic"] = float(match.group(1))
+        vitals["diastolic"] = float(match.group(2))
 
-        risk_level = "MODERATE"
+    # Respiratory rate
+    match = re.search(
+        r"(?:respiratory\s*rate|rr)\s*[:=]?\s*(\d+(?:\.\d+)?)",
+        text
+    )
 
-    elif score > 0:
+    if match:
+        vitals["respiratory_rate"] = float(match.group(1))
 
-        risk_level = "LOW"
+    return vitals
+
+
+# ------------------------------------------------------
+# SAFETY ENGINE
+# ------------------------------------------------------
+
+def evaluate_safety(patient, trend_result):
+
+    observations = patient.get("observations", "")
+    symptoms = str(patient.get("symptoms", "")).lower()
+
+    vitals = extract_vitals(observations)
+
+    triggered_rules = []
+    missing_required_data = []
+    safety_findings = []
+    rationale = []
+
+    # --------------------------------------------------
+    # REQUIRED DATA
+    # --------------------------------------------------
+
+    if "spo2" not in vitals:
+        missing_required_data.append("SpO2")
+
+    if "heart_rate" not in vitals:
+        missing_required_data.append("Heart Rate")
+
+    # --------------------------------------------------
+    # CRITICAL SpO2
+    # --------------------------------------------------
+
+    if "spo2" in vitals:
+
+        spo2 = vitals["spo2"]
+
+        if spo2 < 90:
+
+            triggered_rules.append(
+                "CRITICAL_LOW_SPO2"
+            )
+
+            safety_findings.append(
+                "Oxygen saturation is critically low."
+            )
+
+            rationale.append(
+                f"SpO2 is {spo2}%, below the configured critical threshold."
+            )
+
+        elif spo2 < 94:
+
+            triggered_rules.append(
+                "LOW_SPO2"
+            )
+
+            safety_findings.append(
+                "Oxygen saturation is below the configured safety threshold."
+            )
+
+            rationale.append(
+                f"SpO2 is {spo2}%, indicating a concerning oxygen level."
+            )
+
+    # --------------------------------------------------
+    # HEART RATE
+    # --------------------------------------------------
+
+    if "heart_rate" in vitals:
+
+        hr = vitals["heart_rate"]
+
+        if hr > 130:
+
+            triggered_rules.append(
+                "SEVERE_TACHYCARDIA"
+            )
+
+            safety_findings.append(
+                "Heart rate is severely elevated."
+            )
+
+            rationale.append(
+                f"Heart rate is {hr} bpm."
+            )
+
+        elif hr > 120:
+
+            triggered_rules.append(
+                "TACHYCARDIA"
+            )
+
+            safety_findings.append(
+                "Heart rate is significantly elevated."
+            )
+
+            rationale.append(
+                f"Heart rate is {hr} bpm."
+            )
+
+    # --------------------------------------------------
+    # BLOOD PRESSURE
+    # --------------------------------------------------
+
+    if "systolic" in vitals:
+
+        systolic = vitals["systolic"]
+
+        if systolic >= 180:
+
+            triggered_rules.append(
+                "SEVERE_HYPERTENSION"
+            )
+
+            safety_findings.append(
+                "Systolic blood pressure is severely elevated."
+            )
+
+            rationale.append(
+                f"Systolic blood pressure is {systolic} mmHg."
+            )
+
+        elif systolic >= 160:
+
+            triggered_rules.append(
+                "HIGH_BLOOD_PRESSURE"
+            )
+
+            safety_findings.append(
+                "Systolic blood pressure is significantly elevated."
+            )
+
+            rationale.append(
+                f"Systolic blood pressure is {systolic} mmHg."
+            )
+
+    # --------------------------------------------------
+    # RESPIRATORY SYMPTOMS
+    # --------------------------------------------------
+
+    respiratory_keywords = [
+        "shortness of breath",
+        "breathlessness",
+        "difficulty breathing",
+        "respiratory distress"
+    ]
+
+    respiratory_symptoms = any(
+        keyword in symptoms
+        for keyword in respiratory_keywords
+    )
+
+    if respiratory_symptoms:
+
+        triggered_rules.append(
+            "RESPIRATORY_SYMPTOMS"
+        )
+
+        safety_findings.append(
+            "Respiratory symptoms are present."
+        )
+
+        rationale.append(
+            "The reported symptoms include respiratory difficulty."
+        )
+
+    # --------------------------------------------------
+    # TREND DETERIORATION
+    # --------------------------------------------------
+
+    if trend_result.get("deterioration_detected"):
+
+        triggered_rules.append(
+            "CLINICAL_DETERIORATION"
+        )
+
+        safety_findings.append(
+            "Potential clinical deterioration detected."
+        )
+
+        rationale.append(
+            "The Trend Engine detected concerning current measurements."
+        )
+
+    # --------------------------------------------------
+    # FINAL STATUS
+    # --------------------------------------------------
+
+    if "CRITICAL_LOW_SPO2" in triggered_rules:
+
+        status = "CRITICAL"
+
+    elif (
+        "SEVERE_TACHYCARDIA" in triggered_rules
+        or "SEVERE_HYPERTENSION" in triggered_rules
+    ):
+
+        status = "CRITICAL"
+
+    elif triggered_rules:
+
+        status = "URGENT"
+
+    elif missing_required_data:
+
+        status = "INSUFFICIENT_DATA"
+
+        safety_findings.append(
+            "Current safety status cannot be completely assessed."
+        )
+
+        rationale.append(
+            "Required physiological measurements are unavailable."
+        )
 
     else:
 
-        risk_level = "LOW"
+        status = "NORMAL"
 
+        safety_findings.append(
+            "No configured urgent safety rule was triggered."
+        )
 
-    # =====================================================
-    # STATUS
-    # =====================================================
-
-    if len(missing) >= 4:
-
-        data_status = "INSUFFICIENT_DATA"
-
-    elif len(missing) > 0:
-
-        data_status = "PARTIAL_DATA"
-
-    else:
-
-        data_status = "COMPLETE"
-
+        rationale.append(
+            "Available measurements do not currently trigger the configured safety rules."
+        )
 
     return {
-
-        "risk_level": risk_level,
-
-        "score": score,
-
-        "signals": signals,
-
-        "missing_data": missing,
-
-        "data_status": data_status
+        "status": status,
+        "triggered_rules": triggered_rules,
+        "missing_required_data": missing_required_data,
+        "safety_findings": safety_findings,
+        "rationale": rationale
     }

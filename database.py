@@ -1,13 +1,14 @@
 import sqlite3
-from pathlib import Path
-
+import os
+from uuid import uuid4
+from datetime import datetime
 
 # ============================================================
-# DATABASE PATH
+# DATABASE LOCATION
 # ============================================================
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = BASE_DIR / "clinical_ai.db"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE_PATH = os.path.join(BASE_DIR, "clinical_ai.db")
 
 
 # ============================================================
@@ -15,89 +16,89 @@ DB_PATH = BASE_DIR / "clinical_ai.db"
 # ============================================================
 
 def get_connection():
-    conn = sqlite3.connect(str(DB_PATH))
+    conn = sqlite3.connect(DATABASE_PATH)
     conn.row_factory = sqlite3.Row
     return conn
 
 
 # ============================================================
-# CHECK DATABASE
+# INITIALIZE DATABASE
 # ============================================================
 
-def check_database():
-
-    if not DB_PATH.exists():
-        return {
-            "status": "error",
-            "message": "Database file not found",
-            "path": str(DB_PATH)
-        }
-
-    try:
-
-        conn = get_connection()
-        cursor = conn.cursor()
-
-        tables = [
-            "patients",
-            "conditions",
-            "encounters",
-            "medications",
-            "observations"
-        ]
-
-        counts = {}
-
-        for table in tables:
-
-            try:
-                cursor.execute(
-                    f"SELECT COUNT(*) FROM {table}"
-                )
-
-                counts[table] = cursor.fetchone()[0]
-
-            except Exception:
-                counts[table] = 0
-
-        conn.close()
-
-        return {
-            "status": "connected",
-            "database": DB_PATH.name,
-            "path": str(DB_PATH),
-            "tables": counts
-        }
-
-    except Exception as e:
-
-        return {
-            "status": "error",
-            "message": str(e),
-            "path": str(DB_PATH)
-        }
-
-
-# ============================================================
-# GET ALL PATIENTS
-# ============================================================
-
-def get_all_patients():
+def init_database():
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    try:
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS patients (
+            patient_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            age INTEGER,
+            gender TEXT,
+            symptoms TEXT,
+            medical_history TEXT,
+            medications TEXT,
+            observations TEXT,
+            created_at TEXT
+        )
+    """)
 
-        cursor.execute("SELECT * FROM patients")
+    conn.commit()
+    conn.close()
 
-        rows = cursor.fetchall()
+    print("Database initialized successfully.")
+    print("Database:", DATABASE_PATH)
 
-        return [dict(row) for row in rows]
 
-    finally:
+# ============================================================
+# CREATE PATIENT
+# ============================================================
 
-        conn.close()
+def create_patient(
+    name,
+    age=None,
+    gender=None,
+    symptoms=None,
+    medical_history=None,
+    medications=None,
+    observations=None
+):
+
+    patient_id = str(uuid4())
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        INSERT INTO patients (
+            patient_id,
+            name,
+            age,
+            gender,
+            symptoms,
+            medical_history,
+            medications,
+            observations,
+            created_at
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        patient_id,
+        name,
+        age,
+        gender,
+        symptoms,
+        medical_history,
+        medications,
+        observations,
+        datetime.now().isoformat()
+    ))
+
+    conn.commit()
+    conn.close()
+
+    return patient_id
 
 
 # ============================================================
@@ -109,85 +110,158 @@ def get_patient(patient_id):
     conn = get_connection()
     cursor = conn.cursor()
 
-    try:
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        WHERE patient_id = ?
+    """, (patient_id,))
 
-        cursor.execute(
-            """
-            SELECT *
-            FROM patients
-            WHERE patient_id = ?
-            """,
-            (patient_id,)
-        )
+    patient = cursor.fetchone()
 
-        row = cursor.fetchone()
+    conn.close()
 
-        if row is None:
-            return None
+    if patient is None:
+        return None
 
-        return dict(row)
-
-    finally:
-
-        conn.close()
+    return dict(patient)
 
 
 # ============================================================
-# GET TABLE COLUMNS
+# GET ALL PATIENTS
 # ============================================================
 
-def get_columns(table_name):
+def get_all_patients():
 
     conn = get_connection()
     cursor = conn.cursor()
 
-    try:
+    cursor.execute("""
+        SELECT *
+        FROM patients
+        ORDER BY created_at DESC
+    """)
 
-        cursor.execute(
-            f"PRAGMA table_info({table_name})"
-        )
+    patients = cursor.fetchall()
 
-        rows = cursor.fetchall()
+    conn.close()
 
-        return [row["name"] for row in rows]
-
-    finally:
-
-        conn.close()
+    return [dict(patient) for patient in patients]
 
 
 # ============================================================
-# TEST
+# INITIALIZE DATABASE WHEN FILE IS RUN/IMPORTED
 # ============================================================
 
-if __name__ == "__main__":
+init_database()
+import sqlite3
+import os
+from datetime import datetime
 
-    print("=" * 70)
-    print("CLINICAL AI DATABASE TEST")
-    print("=" * 70)
 
-    print()
+DATABASE_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "clinical_ai.db"
+)
 
-    print("Database:")
-    print(DB_PATH)
 
-    print()
+def save_document(
+    patient_id: str,
+    filename: str,
+    content_type: str,
+    file_data: bytes
+):
 
-    health = check_database()
+   def get_patient_documents(patient_id: str):
+    conn = sqlite3.connect(DATABASE_PATH)
+    conn.row_factory = sqlite3.Row
 
-    print("Database health:")
-    print(health)
+    cursor = conn.cursor()
 
-    print()
+    cursor.execute("""
+        SELECT
+            id,
+            patient_id,
+            filename,
+            content_type,
+            uploaded_at
+        FROM patient_documents
+        WHERE patient_id = ?
+        ORDER BY uploaded_at DESC
+    """, (patient_id,))
 
-    print("Database statistics:")
+    documents = [dict(row) for row in cursor.fetchall()]
 
-    for table, count in health.get("tables", {}).items():
+    conn.close()
 
-        print(
-            f"{table:<20}: {count:,} rows"
+    return documents
+
+    """
+    Store an uploaded document in SQLite.
+    """
+
+    conn = sqlite3.connect(DATABASE_PATH)
+    cursor = conn.cursor()
+
+    # Make sure documents table exists
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS patient_documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            patient_id TEXT NOT NULL,
+            filename TEXT NOT NULL,
+            content_type TEXT,
+            file_data BLOB NOT NULL,
+            uploaded_at TEXT NOT NULL
         )
+    """)
 
-    print()
+    cursor.execute("""
+        INSERT INTO patient_documents
+        (
+            patient_id,
+            filename,
+            content_type,
+            file_data,
+            uploaded_at
+        )
+        VALUES (?, ?, ?, ?, ?)
+    """, (
+        patient_id,
+        filename,
+        content_type,
+        file_data,
+        datetime.now().isoformat()
+    ))
 
-    print("=" * 70)
+    document_id = cursor.lastrowid
+
+    conn.commit()
+    conn.close()
+    
+
+    return document_id
+def get_document(document_id: int):
+    conn = sqlite3.connect(DATABASE_PATH)
+    conn.row_factory = sqlite3.Row
+
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT
+            id,
+            patient_id,
+            filename,
+            content_type,
+            file_data,
+            uploaded_at
+        FROM patient_documents
+        WHERE id = ?
+    """, (document_id,))
+
+    document = cursor.fetchone()
+
+    conn.close()
+
+    if document is None:
+        return None
+
+    return dict(document)

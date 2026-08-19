@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Clinical AI - Upload Documents</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fa;
+            color: #102a43;
+        }
+
+        .header {
+            background: #12395d;
+            color: white;
+            padding: 22px 40px;
+        }
+
+        .header h1 {
+            margin: 0;
+        }
+
+        .container {
+            width: 92%;
+            max-width: 1000px;
+            margin: 40px auto;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.07);
+            margin-bottom: 25px;
+        }
+
+        h2 {
+            color: #12395d;
+            margin-top: 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px dashed #9fb3c8;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 18px;
+            padding: 14px 25px;
+            border: none;
+            border-radius: 8px;
+            background: #1769e0;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #125dc5;
+        }
+
+        .secondary {
+            background: #64748b;
+        }
+
+        .message {
+            display: none;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .selected-file {
+            margin-top: 15px;
+            color: #475569;
+        }
+
+        .document-list {
+            margin-top: 20px;
+        }
+
+        .document {
+            padding: 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .document:last-child {
+            border-bottom: none;
+        }
+
+        .document-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .small {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .nav {
+            margin-top: 20px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: #1769e0;
+            font-weight: bold;
+            margin-right: 20px;
+        }
+
+    </style>
+</head>
+
+
+<body>
+
+
+<div class="header">
+
+    <h1>
+        Clinical AI Decision Support System
+    </h1>
+
+    <p>
+        Patient Document Management
+    </p>
+
+</div>
+
+
+<div class="container">
+
+
+    <!-- PATIENT ID -->
+
+    <div class="card">
+
+        <h2>
+            Patient Information
+        </h2>
+
+        <label>
+            Patient ID
+        </label>
+
+        <input
+            type="text"
+            id="patientId"
+            placeholder="Enter generated Patient ID"
+        >
+
+        <button onclick="loadDocuments()">
+            Load Patient Documents
+        </button>
+
+    </div>
+
+
+    <!-- FILE UPLOAD -->
+
+    <div class="card">
+
+        <h2>
+            Upload Patient File
+        </h2>
+
+        <p>
+            Upload medical reports, scans, prescriptions,
+            or text documents for this patient.
+        </p>
+
+        <p class="small">
+            Supported formats:
+            PDF, JPG, JPEG, PNG, WEBP, TXT, DOCX
+        </p>
+
+        <input
+            type="file"
+            id="documentFile"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.docx"
+            onchange="showSelectedFile()"
+        >
+
+        <div
+            id="selectedFile"
+            class="selected-file"
+        ></div>
+
+        <button onclick="uploadFile()">
+            Upload File
+        </button>
+
+    </div>
+
+
+    <!-- TEXT -->
+
+    <div class="card">
+
+        <h2>
+            Add Clinical Text
+        </h2>
+
+        <p>
+            You can also directly enter a clinical note,
+            report summary, or other text for the patient.
+        </p>
+
+        <textarea
+            id="clinicalText"
+            placeholder="Enter clinical text here..."
+        ></textarea>
+
+        <button onclick="saveClinicalText()">
+            Save Clinical Text
+        </button>
+
+    </div>
+
+
+    <!-- MESSAGE -->
+
+    <div
+        id="message"
+        class="message"
+    ></div>
+
+
+    <!-- DOCUMENTS -->
+
+    <div class="card">
+
+        <h2>
+            Stored Documents
+        </h2>
+
+        <div
+            id="documents"
+            class="document-list"
+        >
+            Enter a Patient ID and click
+            "Load Patient Documents".
+        </div>
+
+    </div>
+
+
+    <div class="nav">
+
+        <a href="/">
+            Patient Registration
+        </a>
+
+        <a href="/dashboard">
+            Dashboard
+        </a>
+
+    </div>
+
+
+</div>
+
+
+<script>
+
+
+// ============================================================
+// SHOW MESSAGE
+// ============================================================
+
+function showMessage(
+    text,
+    type
+) {
+
+    const message =
+        document.getElementById("message");
+
+    message.textContent = text;
+
+    message.className =
+        "message " + type;
+
+    message.style.display = "block";
+}
+
+
+// ============================================================
+// SHOW SELECTED FILE
+// ============================================================
+
+function showSelectedFile() {
+
+    const fileInput =
+        document.getElementById(
+            "documentFile"
+        );
+
+    const selected =
+        document.getElementById(
+            "selectedFile"
+        );
+
+    if (
+        fileInput.files.length === 0
+    ) {
+
+        selected.textContent = "";
+
+        return;
+    }
+
+    const file =
+        fileInput.files[0];
+
+    selected.textContent =
+        "Selected: "
+        + file.name
+        + " ("
+        + formatFileSize(file.size)
+        + ")";
+}
+
+
+// ============================================================
+// FORMAT SIZE
+// ============================================================
+
+function formatFileSize(bytes) {
+
+    if (bytes < 1024) {
+
+        return bytes + " B";
+
+    }
+
+    if (bytes < 1024 * 1024) {
+
+        return (
+            bytes / 1024
+        ).toFixed(1) + " KB";
+
+    }
+
+    return (
+        bytes / (1024 * 1024)
+    ).toFixed(1) + " MB";
+}
+
+
+// ============================================================
+// GET PATIENT ID
+// ============================================================
+
+function getPatientId() {
+
+    return document
+        .getElementById("patientId")
+        .value
+        .trim();
+}
+
+
+// ============================================================
+// UPLOAD FILE
+// ============================================================
+
+async function uploadFile() {
+
+    const patientId =
+        getPatientId();
+
+    const fileInput =
+        document.getElementById(
+            "documentFile"
+        );
+
+    if (!patientId) {
+
+        showMessage(
+            "Please enter a Patient ID first.",
+            "error"
+        );
+
+        return;
+    }
+
+    if (
+        fileInput.files.length === 0
+    ) {
+
+        showMessage(
+            "Please select a file.",
+            "error"
+        );
+
+        return;
+    }
+
+    const file =
+        fileInput.files[0];
+
+
+    // 10 MB limit
+
+    if (
+        file.size > 10 * 1024 * 1024
+    ) {
+
+        showMessage(
+            "Maximum file size is 10 MB.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        file
+    );
+
+
+    try {
+
+        showMessage(
+            "Uploading document...",
+            "success"
+        );
+
+
+        const response =
+            await fetch(
+                "/api/upload/"
+                + encodeURIComponent(
+                    patientId
+                ),
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.error ||
+                "Upload failed"
+            );
+        }
+
+
+        showMessage(
+            "Document uploaded successfully.",
+            "success"
+        );
+
+
+        fileInput.value = "";
+
+        document
+            .getElementById(
+                "selectedFile"
+            )
+            .textContent = "";
+
+
+        loadDocuments();
+
+
+    } catch (error) {
+
+        showMessage(
+            error.message,
+            "error"
+        );
+    }
+}
+
+
+// ============================================================
+// SAVE CLINICAL TEXT
+// ============================================================
+
+async function saveClinicalText() {
+
+    const patientId =
+        getPatientId();
+
+    const text =
+        document
+            .getElementById(
+                "clinicalText"
+            )
+            .value
+            .trim();
+
+
+    if (!patientId) {
+
+        showMessage(
+            "Please enter a Patient ID first.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (!text) {
+
+        showMessage(
+            "Please enter some clinical text.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    try {
+
+        showMessage(
+            "Saving clinical text...",
+            "success"
+        );
+
+
+        const response =
+            await fetch(
+                "/api/save-text/"
+                + encodeURIComponent(
+                    patientId
+                ),
+                {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        text_content: text
+                    })
+
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.error ||
+                "Could not save text"
+            );
+        }
+
+
+        showMessage(
+            "Clinical text saved successfully.",
+            "success"
+        );
+
+
+        document
+            .getElementById(
+                "clinicalText"
+            )
+            .value = "";
+
+
+        loadDocuments();
+
+
+    } catch (error) {
+
+        showMessage(
+            error.message,
+            "error"
+        );
+    }
+}
+
+
+// ============================================================
+// LOAD DOCUMENTS
+// ============================================================
+
+async function loadDocuments() {
+
+    const patientId =
+        getPatientId();
+
+
+    if (!patientId) {
+
+        showMessage(
+            "Please enter a Patient ID.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/documents/"
+                + encodeURIComponent(
+                    patientId
+                )
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                data.error ||
+                "Could not load documents"
+            );
+        }
+
+
+        const container =
+            document.getElementById(
+                "documents"
+            );
+
+
+        if (
+            !data.documents ||
+            data.documents.length === 0
+        ) {
+
+            container.innerHTML =
+                `
+                <div class="small">
+                    No documents uploaded for
+                    this patient.
+                </div>
+                `;
+
+            return;
+        }
+
+
+        container.innerHTML = "";
+
+
+        data.documents.forEach(
+            document => {
+
+                const div =
+                    document.createElement(
+                        "div"
+                    );
+
+                div.className =
+                    "document";
+
+
+                div.innerHTML = `
+
+                    <div class="document-name">
+
+                        ${escapeHtml(
+                            document.filename
+                        )}
+
+                    </div>
+
+                    <div class="small">
+
+                        Type:
+                        ${escapeHtml(
+                            document.content_type ||
+                            document.file_type ||
+                            "Unknown"
+                        )}
+
+                    </div>
+
+                    <div class="small">
+
+                        Uploaded:
+                        ${escapeHtml(
+                            document.uploaded_at ||
+                            ""
+                        )}
+
+                    </div>
+
+                `;
+
+
+                container.appendChild(
+                    div
+                );
+
+            }
+        );
+
+
+    } catch (error) {
+
+        showMessage(
+            error.message,
+            "error"
+        );
+    }
+}
+
+
+// ============================================================
+// ESCAPE HTML
+// ============================================================
+
+function escapeHtml(text) {
+
+    const div =
+        document.createElement(
+            "div"
+        );
+
+    div.textContent =
+        text;
+
+    return div.innerHTML;
+}
+
+
+// ============================================================
+// AUTO GET PATIENT ID FROM URL
+// ============================================================
+
+window.addEventListener(
+    "DOMContentLoaded",
+    function() {
+
+        const params =
+            new URLSearchParams(
+                window.location.search
+            );
+
+        const patientId =
+            params.get(
+                "patient_id"
+            );
+
+        if (patientId) {
+
+            document
+                .getElementById(
+                    "patientId"
+                )
+                .value =
+                    patientId;
+
+            loadDocuments();
+        }
+    }
+);
+
+</script>
+
+</body>
+
+</html>
